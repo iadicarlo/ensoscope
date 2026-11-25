@@ -35,6 +35,17 @@ WHO Disease Outbreak News,belize,BLZ,cholera,1998-12,1998-12,"1 WHO report, star
 WHO Disease Outbreak News,belize,BLZ,dengue,2023-12,2023-12,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,belize,BLZ,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,belize,BLZ,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,yellow fever,1996-10,1996-11,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,meningitis,2001-02,2001-04,"4 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,cholera,2003-11,2003-11,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,cholera,2005-09,2005-09,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,meningitis,2008-02,2008-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,meningitis,2012-03,2012-05,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,meningitis,2013-06,2013-06,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,lassa fever,2016-02,2016-06,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,lassa fever,2017-03,2017-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,cholera,2022-01,2022-12,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,benin,BEN,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,bolivia,BOL,cholera,1997-01,1997-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,bolivia,BOL,yellow fever,1997-03,1997-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,bolivia,BOL,cholera,1998-03,1998-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -301,6 +312,26 @@ WHO Disease Outbreak News,costa_rica,CRI,zika,2016-02,2016-02,"1 WHO report, sta
 WHO Disease Outbreak News,costa_rica,CRI,dengue,2023-07,2023-12,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,costa_rica,CRI,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,costa_rica,CRI,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,cholera,1996-01,1996-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,ebola,1996-01,1996-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2001-05,2001-10,"8 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,cholera,2001-09,2001-09,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,cholera,2002-08,2002-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,meningitis,2006-03,2006-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2006-10,2006-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,meningitis,2008-02,2008-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2008-08,2008-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2010-01,2010-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2011-01,2011-02,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,meningitis,2012-03,2012-05,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,dengue,2017-08,2017-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2021-12,2021-12,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2022-09,2022-09,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2023-01,2023-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,dengue,2023-12,2023-12,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,yellow fever,2024-03,2024-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,cote_divoire,CIV,cholera,2025-08,2025-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,cuba,CUB,dengue,1997-06,1997-06,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,cuba,CUB,zika,2016-03,2016-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,cuba,CUB,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -384,6 +415,9 @@ WHO Disease Outbreak News,france,FRA,rift valley fever,2019-05,2019-05,"1 WHO re
 WHO Disease Outbreak News,france,FRA,zika,2019-11,2019-11,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,france,FRA,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,france,FRA,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,gambia,GMB,meningitis,2001-04,2001-04,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,gambia,GMB,meningitis,2012-05,2012-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,gambia,GMB,rift valley fever,2018-02,2018-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,germany,DEU,lassa fever,2000-01,2000-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,germany,DEU,lassa fever,2016-03,2016-04,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,ghana,GHA,malaria,1996-08,1996-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -406,6 +440,10 @@ WHO Disease Outbreak News,guatemala,GTM,cholera,1998-12,1998-12,"1 WHO report, s
 WHO Disease Outbreak News,guatemala,GTM,zika,2015-11,2015-11,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,guatemala,GTM,dengue,2023-07,2023-12,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,guatemala,GTM,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,guinea_bissau,GNB,cholera,1996-10,1996-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,guinea_bissau,GNB,meningitis,1999-02,1999-04,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,guinea_bissau,GNB,cholera,2005-08,2005-09,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,guinea_bissau,GNB,cholera,2008-09,2008-09,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,haiti,HTI,cholera,2010-10,2010-11,"4 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,haiti,HTI,zika,2016-01,2016-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,haiti,HTI,cholera,2022-10,2023-02,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -475,6 +513,7 @@ WHO Disease Outbreak News,kenya,KEN,cholera,2025-08,2025-08,"1 WHO report, start
 WHO Disease Outbreak News,kenya,KEN,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,kiribati,KIR,dengue,1998-06,1998-06,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,laos,LAO,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,lebanon,LBN,cholera,2022-10,2023-02,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,madagascar,MDG,cholera,1999-04,1999-08,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,madagascar,MDG,cholera,2000-03,2000-03,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,madagascar,MDG,rift valley fever,2008-04,2008-04,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -670,6 +709,17 @@ WHO Disease Outbreak News,senegal,SEN,yellow fever,2020-12,2020-12,"1 WHO report
 WHO Disease Outbreak News,senegal,SEN,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,senegal,SEN,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,senegal,SEN,rift valley fever,2025-11,2025-11,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,lassa fever,1996-05,1996-07,"4 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,lassa fever,1997-03,1997-05,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,cholera,1998-09,1998-09,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,yellow fever,2003-08,2003-09,"2 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,lassa fever,2004-04,2004-04,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,yellow fever,2009-01,2009-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,yellow fever,2011-03,2011-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,cholera,2012-08,2012-09,"4 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,ebola,2014-04,2014-09,"32 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,yellow fever,2022-09,2022-09,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,sierra_leone,SLE,yellow fever,2023-01,2023-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,somalia,SOM,cholera,1996-03,1996-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,somalia,SOM,cholera,1997-04,1997-06,"3 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,somalia,SOM,rift valley fever,1998-01,1998-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
@@ -743,6 +793,19 @@ WHO Disease Outbreak News,thailand,THA,dengue,2023-12,2023-12,"1 WHO report, sta
 WHO Disease Outbreak News,thailand,THA,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,thailand,THA,cholera,2025-08,2025-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,thailand,THA,chikungunya,2025-10,2025-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,cholera,1996-10,1996-10,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,meningitis,1997-01,1997-04,"6 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,yellow fever,2006-12,2007-02,"4 WHO reports, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,meningitis,2008-02,2008-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,lassa fever,2016-03,2016-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,meningitis,2017-02,2017-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,lassa fever,2017-03,2017-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,yellow fever,2020-06,2020-06,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,cholera,2021-01,2021-01,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,lassa fever,2022-03,2022-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,dengue,2023-12,2023-12,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,yellow fever,2024-03,2024-03,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
+WHO Disease Outbreak News,togo,TGO,cholera,2025-08,2025-08,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,trinidad,TTO,zika,2016-02,2016-02,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,trinidad,TTO,dengue,2023-12,2023-12,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news
 WHO Disease Outbreak News,trinidad,TTO,dengue,2024-05,2024-05,"1 WHO report, starting at WHO's first report",https://www.who.int/emergencies/disease-outbreak-news

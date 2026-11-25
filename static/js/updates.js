@@ -16,6 +16,31 @@
 window.ENSOSCOPE_UPDATES = [
   {
     date: "2026-11-25",
+    tag: "New data",
+    title: "Seven new countries: Côte d'Ivoire, Sierra Leone, Benin, Togo, Guinea-Bissau, Gambia and Lebanon",
+    items: [
+      "Each has the same record as the other countries: rainfall from CHIRPS and heat from ERA5 since 1981, every region, recorded disasters and outbreaks, the regional forecast issued in November 2026, a One-page summary and a Full analysis. The summary is in French for Côte d'Ivoire, Benin and Togo and in Portuguese for Guinea-Bissau.",
+      "Their outline is drawn from their own regions, so every grid cell used is centred inside the country. The countries added before them still use a coarser outline until it is reviewed.",
+      "Regions follow Natural Earth's boundaries, which are older than today's in three of them: Côte d'Ivoire has the 19 regions in use before 2011, Sierra Leone's North West Province is inside Northern, and Lebanon's Akkar and Baalbek-Hermel are inside North Lebanon and Beqaa.",
+      "13 of their 61 regions show no forecast: all six regions of Gambia, Beqaa in Lebanon, Kouffo and Mono in Benin, and Gabú and Cacheu in Guinea-Bissau, where most of the land in the forecast grid cells is another country's; and Western Area in Sierra Leone and Bolama in Guinea-Bissau, most of which the forecast grid does not cover. Bolama, the Bijagós islands, has no rainfall cell either. Gambia shows no forecast for the country as a whole either, for the same reason as its regions.",
+      "Planting, harvest and lean season, and the health evidence, are not added yet for these seven countries, and their summaries say so. They follow in a later update.",
+    ],
+  },
+  {
+    date: "2026-11-25",
+    tag: "Fix",
+    title: "No regional forecast where a region's forecast cells are mostly another country's land",
+    items: [
+      "The regional forecast is worked out on a grid of cells about 100 km across. Along a border one cell holds land of two countries, so a small region near a border could show a forecast that mostly described its neighbour.",
+      "Where less than half the land in a region's forecast cells is its own country's, the region now shows no forecast, and the page says why. The sea does not count as land, and neither do lakes of 1,000 km² or more.",
+      "This applies to 54 regions in 24 countries, among them Quneitra (Syria), nine districts of Uganda, five provinces of Burundi and seven districts of Malawi. Their observed rainfall and heat, their past events and the country's own forecast are unchanged.",
+      "The line is sharp. Obock (Djibouti), Northern and Eastern Province (Rwanda) and Attapu (Laos) fall just under it; Dihok (Iraq), Derry (United Kingdom), Mohale's Hoek (Lesotho), Rutana (Burundi), Djibouti (Djibouti) and Ntoroko (Uganda) lie just above it and keep their forecast.",
+      "The same rule holds for a whole country. It applies to Gambia, where a third of the land in the forecast cells is Gambian, so Gambia shows no forecast for the country as a whole either. Rwanda (0.53), Burundi (0.54) and Lebanon (0.55) lie just above the line.",
+      "No other forecast value changes.",
+    ],
+  },
+  {
+    date: "2026-11-25",
     tag: "Fix",
     title: "The forecast comes first, and three display fixes in Event replay",
     items: [

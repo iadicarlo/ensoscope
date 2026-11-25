@@ -7,7 +7,7 @@
   <meta name="description" content="Methodology and open data sources behind the ENSOscope ENSO forecasts, skill verification and teleconnection composites, with DOIs.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/methodology.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
+  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
   <style>
     /* Methodology layout. Shared components live in style.css. */
     .section .prose { max-width: var(--measure); }
@@ -23,14 +23,14 @@
     table.datasets td { vertical-align: top; line-height: 1.45; }
     @media (max-width: 600px) { table.datasets th[scope=row] { width: auto; min-width: 8rem; } }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="methodology">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -650,6 +650,24 @@
           covers a region, or the record holds no values there (rainfall north of 50 degrees), past
           forecasts cannot be checked and no forecast is shown.
         </p>
+        <p class="prose">
+          <strong>Regions mostly outside their own forecast cells.</strong> A 1 degree cell along a border
+          holds land of two countries, and a small region near a border can sit on cells that are mostly its
+          neighbour's. For each region we take its 1 degree forecast cells, weighted by how much of the region
+          each covers, and measure the share of the land in them that belongs to the region's own country.
+          Land is every Natural Earth 10 m admin-1 unit; the sea does not count, and neither do the 202
+          Natural Earth 10 m lakes of 1,000 km² or more (area from the polygon in square degrees, times
+          111.32 km squared and the cosine of its centre's latitude), whose water the lakeside countries'
+          units include. Where the own share is under half, the region shows no forecast and the page says
+          "most of the land in the forecast grid cells over this region lies in another country, so no
+          forecast is shown for it". The same holds where most of a region lies on coastal cells the
+          forecast does not hold. Its observed series and past events stay.
+          This applies to 67 of 2,465 regions. Ten regions lie within 0.02 of the line, four of them under it.
+          The same rule holds for a whole country, measured over all of its forecast cells, and the page then
+          says "most of the land in the forecast grid cells over this country lies in another country, so no
+          forecast is shown for it". It applies to one country, Gambia, whose cells hold 0.33 Gambian land;
+          Rwanda (0.53), Burundi (0.54) and Lebanon (0.55) lie just above the line.
+        </p>
       </div>
     </section>
 
@@ -726,6 +744,6 @@
     </section>
   </main>
 
-  <script src="static/js/site.js?v=20261125a"></script>
+  <script src="static/js/site.js?v=20261125b"></script>
 </body>
 </html>

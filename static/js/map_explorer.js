@@ -160,6 +160,14 @@ const GEO_HIERARCHY = {
         { id: "djibouti",          label: "Djibouti",       regionmask: "Djibouti" },
         { id: "lesotho",           label: "Lesotho",        regionmask: "Lesotho" },
         { id: "eswatini",          label: "Eswatini",       regionmask: "eSwatini" },
+        // Added 25 Nov 2026 (Isma). Outlines: the Natural Earth 10 m admin-1 units of each country, declared in
+        // scripts/analysis/finance/_country_masks.py SPECIAL; regionmask keeps the 1:110m name the map clicks on.
+        { id: "cote_divoire",      label: "Côte d'Ivoire",  regionmask: "Côte d'Ivoire" },
+        { id: "sierra_leone",      label: "Sierra Leone",   regionmask: "Sierra Leone" },
+        { id: "benin",             label: "Benin",          regionmask: "Benin" },
+        { id: "togo",              label: "Togo",           regionmask: "Togo" },
+        { id: "guinea_bissau",     label: "Guinea-Bissau",  regionmask: "Guinea-Bissau" },
+        { id: "gambia",            label: "Gambia",         regionmask: "Gambia" },
       ],
     },
     {
@@ -213,6 +221,7 @@ const GEO_HIERARCHY = {
       countries: [
         { id: "middle_east_regional", label: "Regional",     regionmask: null },
         { id: "saudi_arabia",         label: "Saudi Arabia",  regionmask: "Saudi Arabia" },
+        { id: "lebanon",              label: "Lebanon",       regionmask: "Lebanon" },
         { id: "iran",                 label: "Iran",          regionmask: "Iran" },
         { id: "iraq",                 label: "Iraq",          regionmask: "Iraq" },
         { id: "turkey",               label: "Turkey",        regionmask: "Turkey" },
@@ -954,8 +963,8 @@ const _MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","No
 // Both forecast models, as on the Forecast page. ?v= is bumped with each build;
 // no-store because the files are small and change monthly.
 const _FC_FILES = [
-  { key: "seas5", name: "SEAS5", file: "data/forecast.json?v=20261125a" },
-  { key: "mf9", name: "Météo-France", file: "data/forecast_mf9.json?v=20261125a" },
+  { key: "seas5", name: "SEAS5", file: "data/forecast.json?v=20261125b" },
+  { key: "mf9", name: "Météo-France", file: "data/forecast_mf9.json?v=20261125b" },
 ];
 const _PANEL_VAR = {
   wet: { variable: "rx10day_anomaly", units: "mm", up: "heavier", down: "lighter" },

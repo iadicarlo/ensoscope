@@ -826,6 +826,8 @@ function _notCovered(n, t) {
 function _olTip(name, key, sys, pid) {
   const doc = RPFC.docs[key];
   const unit = doc && doc.units_list.find(u => u.kind === "region" && u.name === name);
+  // no forecast for this region (WS1's 50% rule): the served sentence, ahead of every other state
+  if (unit && unit.no_forecast && unit.no_forecast.text) return `${name}: ${unit.no_forecast.text}`;
   if (unit && unit.no_obs === "not_covered" && unit.no_obs_cells) {
     return `${name}: ${_notCovered(unit.no_obs_cells[0], unit.no_obs_cells[1])}`;
   }
@@ -929,9 +931,22 @@ async function _renderOutlookMap() {
     }
     _fillCell(ctx, proj, d.lats[i], d.lons[i], 1, 1, rain ? v - 100 : v, cmap, vmax, B);
   }
+  // regions with no forecast (WS1's 50% rule): the no-data look over the whole region, no colour implied
+  const sub = _adminFeatures(cid);
+  const units = (RPFC.docs[key] || {}).units_list || [];
+  const silenced = new Set(units.filter(u => u.kind === "region" && u.no_forecast && u.no_forecast.text).map(u => u.name));
+  const wholeSilenced = units.some(u => u.kind === "country" && u.no_forecast && u.no_forecast.text);
+  if (wholeSilenced) {                                // the whole country has no forecast: hatch all of it
+    ctx.fillStyle = window.ENSO_HATCH(ctx);
+    ctx.beginPath(); d3.geoPath(proj, ctx)(feat); ctx.fill();
+  } else if (silenced.size && sub && sub.length) {
+    ctx.fillStyle = window.ENSO_HATCH(ctx);
+    for (const f of sub) if (silenced.has((f.properties || {}).name)) {
+      ctx.beginPath(); d3.geoPath(proj, ctx)(f); ctx.fill();
+    }
+  }
   ctx.restore();
   const path = d3.geoPath(proj);
-  const sub = _adminFeatures(cid);
   if (sub && sub.length) svg.append("g").selectAll("path").data(sub).enter().append("path")
     .attr("d", path).attr("class", "rp-zr").append("title")
     .text(f => _olTip((f.properties || {}).name || "", key, sysSel.value, per.value));
@@ -948,7 +963,9 @@ async function _renderOutlookMap() {
     `${sysSel.options[sysSel.selectedIndex].text}, ${per.options[per.selectedIndex].text}: the average of the runs, `
     + "as % of normal (rain) or difference from normal, on the same normal as the observations; one degree cells, "
     + "corrected day by day against CHIRPS rainfall (observed) and ERA5 (reanalysis). Past skill, region by "
-    + "region, is in the table." + (d.rain_based ? " Hatched: dry months." : "");
+    + "region, is in the table." + (d.rain_based ? " Hatched: dry months." : "")
+    + (wholeSilenced ? ` Hatched: no forecast for ${RP.country.label || "this country"}.`
+      : silenced.size ? ` Hatched regions: no forecast (${[...silenced].join(", ")}).` : "");
 }
 
 const RP_MON_LONG = ["January", "February", "March", "April", "May", "June", "July", "August",
@@ -1015,7 +1032,9 @@ function _sectionTakeaways(s) {
     const rowOf = key => {
       const t = cmp.tables[key];
       if (!t) return null;
-      const r = (s.region && t.rows.find(x => x[0] === s.region)) || t.rows.find(x => x[0] === "Whole country");
+      // a region missing from rows (a big country's clearest regions) is in rows_all (WS1, 26 Nov 2026)
+      const find = name => t.rows.find(x => x[0] === name) || (t.rows_all || []).find(x => x[0] === name);
+      const r = (s.region && find(s.region)) || find("Whole country");
       return r ? { t, r, whole: r[0] === "Whole country" && !!s.region } : null;
     };
     const say = (pairs, col) => {
@@ -2389,6 +2408,8 @@ function _renderMeta(sel, nOthers) {
   // text at the foot of a long page, which is where explanations go to die.
   const notes = [];
   if (sel.note) notes.push(sel.note);
+  // facts about this country's data the reader cannot see (build_country_monthly_series.COUNTRY_NOTES)
+  for (const n of (c.notes || [])) notes.push(n);
   if (!sel.complete && !sel.is_current) {
     notes.push("This window runs past the end of the observed record, so the lines stop where "
              + "the data does.");
@@ -2438,7 +2459,7 @@ function _renderMeta(sel, nOthers) {
 }
 
 // ── country picker map ───────────────────────────────────────────────────────
-// A dropdown of 89 countries is a poor way to choose a place. This draws the
+// A dropdown of 96 countries is a poor way to choose a place. This draws the
 // world and lets you click. Countries WITHOUT data are drawn but inert, so the
 // map never invites a click that does nothing. The dropdown stays as the
 // keyboard and screen-reader path; the two are kept in sync.

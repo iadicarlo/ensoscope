@@ -40,7 +40,7 @@
 
   window.ENSO_COUNTRY = window.ENSO_COUNTRY || {};
   Object.assign(window.ENSO_COUNTRY, { regionCard, outlookLines, modelDetail, leanOf, noLeanOf, verdict, mountChooser,
-                                       seasonValue, seasonOf, downloadsOf, matchCountry });
+                                       seasonValue, seasonOf, downloadsOf, matchCountry, noForecastOf });
   document.addEventListener("DOMContentLoaded", () => {
     if (document.getElementById("cp-page")) init().catch(err => {
       document.getElementById("cp-body").innerHTML = `<p class="cp-empty">Country data not available: ${esc(err.message)}</p>`;
@@ -310,6 +310,9 @@
     const unit = unitName === "Whole country" ? doc.units_list.find(u => u.kind === "country")
                                               : doc.units_list.find(u => u.kind !== "country" && u.name === unitName);
     if (!unit) return { kind: "missing", text: "Not in this month's regional outlook" };
+    // WS1's served rule (the 50% rule, 25 Nov 2026): a region with no forecast is printed as served, ahead of no
+    // observed series and dry months, as in the packs
+    if (unit.no_forecast && unit.no_forecast.text) return { kind: "state", served: true, text: unit.no_forecast.text };
     if (unit.no_obs) return { kind: "state", text: "No forecast shown: no observation to check it against" };
     if ((unit.dry || []).includes(pid)) return { kind: "state", text: "Dry months: little rain falls then" };
     const lk = (unit.like || {})[pid];
@@ -508,7 +511,9 @@
       : `<p class="cp-empty">Past El Niño seasons for ${esc(label)} are not in this month's outlook tables`
         + (downloadsOf(S.country, S.packs).length ? `: see the One-page summary and the Full analysis (sheet "Past events").` : ".")
         + `</p>`;
-    const groups = GROUPS.map(([g, keys]) => {
+    // a region the served files give no forecast: one sentence in place of every block, never a skill word or a number
+    const noFc = noForecastOf(S.docs, S.indices, name);
+    const groups = noFc ? `<p class="cp-empty cp-nofc">${esc(label)}: ${esc(noFc)}</p>` : GROUPS.map(([g, keys]) => {
       const ks = keys.filter(k => S.indices.includes(k));
       if (!ks.length) return "";
       return `<div class="cp-group"><h4 class="cp-gh">${esc(g)}</h4>`
@@ -526,9 +531,9 @@
     // the forecast first, then the season just past (Isma, 25 Nov 2026: "the forecast should appear more at forefront")
     box.innerHTML = `
       <section class="cp-sec"><h3>Forecast, ${esc(S.n6.label)}</h3>
-        <p class="cp-sub">Issued ${esc(monthLong(S.init))}, for ${esc(label)}${S.region ? " (region)" : " as a whole"}.
+        <p class="cp-sub">Issued ${esc(monthLong(S.init))}, for ${esc(label)}${S.region ? " (region)" : " as a whole"}.${noFc ? "" : `
           A verdict needs a model to lean: at least half its runs in one third and a past record of telling that
-          third apart. Each block opens to its detail.</p>${groups}</section>
+          third apart. Each block opens to its detail.`}</p>${groups}</section>
       <section class="cp-sec"><h3>Latest completed season (observed)</h3>${now}</section>
       <section class="cp-sec"><h3>Past El Niño seasons</h3>${past}
         <p class="cp-sub">${downloadsOf(S.country, S.packs).length ? `Season by season, for every region: Full analysis (Excel),
@@ -544,6 +549,18 @@
       if (d.open) S.open.add(d.dataset.key); else S.open.delete(d.dataset.key);
       writeLink();
     }));
+  }
+
+  /** The fixed sentence when the served files say this unit has no forecast ("no_forecast", WS1), else null. One
+   *  sentence for the region in place of every block, not one per indicator. */
+  function noForecastOf(docs, keys, unitName) {
+    for (const k of keys) {
+      const doc = docs[k];
+      const unit = doc && (doc.units_list || []).find(u => unitName === "Whole country" ? u.kind === "country"
+                                                                                     : u.kind !== "country" && u.name === unitName);
+      if (unit && unit.no_forecast && unit.no_forecast.text) return unit.no_forecast.text;
+    }
+    return null;
   }
 
   function block(k, card) {
@@ -637,7 +654,8 @@
         continue;
       }
       const t = cmp.tables && cmp.tables[key];
-      const row = t && t.rows.find(r => r[0] === name);
+      // rows holds a big country's clearest regions; rows_all (WS1, 26 Nov 2026) every region, same columns
+      const row = t && (t.rows.find(r => r[0] === name) || (t.rows_all || []).find(r => r[0] === name));
       if (!row) { sections.push({ key, label, missing: true }); continue; }
       const c = t.columns;
       sections.push({ key, label,
@@ -658,6 +676,8 @@
     const unit = unitName === "Whole country" ? doc.units_list.find(u => u.kind === "country")
                                               : doc.units_list.find(u => u.kind !== "country" && u.name === unitName);
     if (!unit) return { missing: true };
+    // no forecast for this unit (WS1's 50% rule): the served sentence, ahead of every other state
+    if (unit.no_forecast && unit.no_forecast.text) return { unit: unit.name, state: unit.no_forecast.text };
     const F = {};
     doc.fields.forEach((f, i) => { F[f] = i; });
     // as the outlook tables print them: rainfall as % of normal; otherwise a signed difference, "+11\u00a0days"
