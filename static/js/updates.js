@@ -15,6 +15,19 @@
  */
 window.ENSOSCOPE_UPDATES = [
   {
+    date: "2026-11-25",
+    tag: "Fix",
+    title: "The forecast comes first, and three display fixes in Event replay",
+    items: [
+      "Your country and Event replay now open with the forecast, ahead of the typical year and the season just past. On the Forecast page the headline and the first figure come before the model details.",
+      "Once you choose a country, the country list folds to one line (\"Kenya, Change country\"), so the answer starts at the top of the page.",
+      "In Event replay, the value under the pointer is now written on its own line under each chart. It used to sit in a box over the plot, which could hide the chart.",
+      "In the reported disasters panel, the rainfall label has its own line above the plot. Notes and sources start right under their heading, and the section appears once a country is chosen.",
+      "Every page opens with one plain sentence saying what it answers, every drop-down choice has a visible label, and Teleconnections, Hindcasts and Skill are direct links in the top menu.",
+      "No number on the site changes with this update.",
+    ],
+  },
+  {
     date: "2026-11-20",
     tag: "Fix",
     title: "Regional rain figures now exact, and one rule for dry months",

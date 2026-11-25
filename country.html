@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your country | ENSOscope</title>
   <meta name="description" content="Choose a country, click a region, and see the typical year, this season, the regional forecast and what past El Niño seasons did.">
-  <link rel="stylesheet" href="static/css/style.css?v=20261120b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
   <style>
     /* Country page (18 Nov 2026). Shared components live in style.css; colours are its tokens. One
        accent (--link) for the opened block; the data palette (--wet, --dry, warm, cool) only on the chips. */
@@ -14,6 +14,17 @@
     #cp-where { font-size: var(--fs-ui); color: var(--muted); }
     .cp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s4); align-items: start; }
     @media (max-width: 900px) { .cp-grid { grid-template-columns: 1fr; } }
+    /* forecast first (Isma, 25 Nov 2026): on one column the map, then the forecast, then the typical year */
+    @media screen and (max-width: 900px) {
+      .cp-grid > div:first-child { display: contents; }
+      .cp-grid .fig { order: 1; } #cp-unit { order: 2; } #cp-ty-card { order: 3; }
+    }
+    /* once a country is chosen the list folds to one line and the page starts at the country (25 Nov 2026) */
+    #cp-chooser .cp-picked-bar { display: none; margin: 0; font-size: var(--fs-ui); }
+    #cp-chooser.cp-picked { padding-top: var(--s2); padding-bottom: var(--s2); }
+    #cp-chooser.cp-picked .cp-picked-bar { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+    #cp-chooser.cp-picked .cp-chooser { display: none; }
+    .cp-change { font: inherit; color: var(--link); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; }
     #cp-mapwrap { width: 100%; }
     #cp-map { display: block; width: 100%; height: auto; }
     .cp-reg { fill: var(--neighbour); stroke: var(--ink); stroke-opacity: .55; stroke-width: .7px; cursor: pointer; vector-effect: non-scaling-stroke; }
@@ -84,13 +95,13 @@
       .cp-detail { padding-left: 8px; } .cp-models th, .cp-models td { padding: 4px 3px; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261120b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="country">
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261120b" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -101,24 +112,9 @@
         </div>
         <a href="country.html" data-nav="country" class="active">Your country</a>
         <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="map_explorer">Teleconnections</span>
-          <div class="nav-dropdown-menu">
-            <a href="map_explorer.html" data-nav-item="telecon_maps">Maps</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="hindcasts">Hindcasts</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_explorer.html" data-nav-item="hindcast_enso">ENSO</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="skill">Skill</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_skill.html" data-nav-item="skill_enso">ENSO</a>
-          </div>
-        </div>
+        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
+        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
+        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
       </nav>
     </div>
   </header>
@@ -127,7 +123,7 @@
     <div class="page-head">
       <p class="kicker">Your country</p>
       <h1 class="page-title">The El Niño outlook for your country</h1>
-      <p class="page-subtitle" id="cp-status">Loading the El Niño status...</p>
+      <p class="page-subtitle">What the forecast says for your country over the next six months, beside the season just past and past El Niño seasons.</p>
     </div>
     <a class="cp-skip" href="#cp-title-row">Skip the country list</a>
     <div class="card" id="cp-chooser"></div>
@@ -142,7 +138,7 @@
               <p class="cp-hint">Click a region for its numbers; click it again for the whole country.</p>
             </div>
           </figure>
-          <div class="card">
+          <div class="card" id="cp-ty-card">
             <h3>Typical year</h3>
             <div id="cp-cal"></div>
           </div>
@@ -152,11 +148,11 @@
     </div>
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261120b"></script>
-  <script src="static/js/data_base.js?v=20261120b"></script>
-  <script src="static/js/site.js?v=20261120b"></script>
-  <script src="static/js/link_state.js?v=20261120b"></script>
-  <script src="static/js/typical_year.js?v=20261120b"></script>
-  <script src="static/js/country.js?v=20261120b"></script>
+  <script src="static/lib/d3.min.js?v=20261125a"></script>
+  <script src="static/js/data_base.js?v=20261125a"></script>
+  <script src="static/js/site.js?v=20261125a"></script>
+  <script src="static/js/link_state.js?v=20261125a"></script>
+  <script src="static/js/typical_year.js?v=20261125a"></script>
+  <script src="static/js/country.js?v=20261125a"></script>
 </body>
 </html>

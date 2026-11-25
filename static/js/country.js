@@ -7,7 +7,6 @@
    calendar files (build_replay_calendars.py, this branch).
 
    Sources, all served:
-   - data/enso_now.json                        the El Niño status line (observed and ENSO forecast)
    - data/replay/index.json                    the country list
    - data/replay/regions/index.json            each country's region names
    - data/replay/regions/<c>/_bounds.json      region outlines (the map)
@@ -124,9 +123,10 @@
 
 
   // ── page ────────────────────────────────────────────────────────────────────
-  // The reader's order (Isma, 18 Nov 2026): who and where (country, region, copy link); what a normal year
-  // looks like (Typical year, left under the map); what is happening now (this season so far); what is
-  // forecast (the blocks, by group); what past El Niño seasons did; then downloads and method notes.
+  // The reader's order, forecast first (Isma, 25 Nov 2026; was typical year, season, forecast since 18 Nov): who
+  // and where (country, region, copy link); what is forecast (the blocks, by group); what is happening now (this
+  // season so far); what a normal year looks like (Typical year, under the map, after the forecast on a phone);
+  // what past El Niño seasons did; then downloads and method notes.
   const GROUPS = [["Rain and drought", ["pr_total", "dry_days", "rx10day", "cdd"]],
                   ["Heat by day", ["tmax"]],
                   ["Heat stress", ["heat_days", "utci_strong_days", "utci_vstrong_days", "utci_extreme_days"]],
@@ -136,13 +136,13 @@
   const LINK_SPEC = { country: "str", region: "str", open: "list" };
 
   async function init() {
-    const [now, fcIdx] = await Promise.all([getJSON("data/enso_now.json"), getJSON("data/replay/forecast/index.json")]);
+    // the ENSO line is said once, in the strip under the header (25 Nov 2026), so this page does not repeat it
+    const fcIdx = await getJSON("data/replay/forecast/index.json");
     S.init = fcIdx.init;
     S.n6 = fcIdx.periods.find(p => p.id === "N6");
     S.indices = ORDER.filter(k => fcIdx.indices.includes(k));
-    document.getElementById("cp-status").innerHTML =
-      `<b>${esc(now.observed.line)}.</b> ${esc(now.forecast.run_label)}: ${esc(now.forecast.sentence)}`;
     await mountChooser(document.getElementById("cp-chooser"), { onPick: id => pick(id, null, true) });
+    foldChooser(null);
     window.ENSO_LINK.copyButton(document.getElementById("cp-title-row"));
     // which downloads exist, as Event replay reads it; no index: say nothing rather than link to a missing file
     S.packs = await getJSON("data/packs_index.json").catch(() => null);
@@ -181,6 +181,7 @@
     const c = S.countries[id];
     document.getElementById("cp-body").hidden = false;
     document.getElementById("cp-title").textContent = c.label;
+    foldChooser(c.label);
     const series = v => getJSON(`data/replay/regions/${id}/${v}.json`).catch(() => null);
     const [regIdx, cmp, bounds, rain, tmax, dry, u1, u2, u3, ...docs] = await Promise.all([
       getJSON("data/replay/regions/index.json"),
@@ -206,6 +207,27 @@
     drawMap();
     const names = (regIdx.countries[id] || {}).regions || [];
     select(region && names.includes(region) ? region : null);
+  }
+
+  /** The chooser folds to one line, "Kenya. Change country", once a country is chosen; null unfolds it. The
+   *  line is made once and kept, so the list and the line swap without moving anything else. */
+  function foldChooser(label) {
+    const el = document.getElementById("cp-chooser");
+    if (!el) return;
+    let bar = el.querySelector(".cp-picked-bar");
+    if (!bar) {
+      bar = document.createElement("p");
+      bar.className = "cp-picked-bar";
+      bar.innerHTML = `<b class="cp-picked-name"></b><button type="button" class="cp-change">Change country</button>`;
+      bar.querySelector(".cp-change").addEventListener("click", () => {
+        foldChooser(null);
+        const input = el.querySelector("input[type=search]");
+        if (input) input.focus();
+      });
+      el.prepend(bar);
+    }
+    bar.querySelector(".cp-picked-name").textContent = label || "";
+    el.classList.toggle("cp-picked", !!label);
   }
 
   function select(region) {
@@ -501,12 +523,13 @@
     const dlHtml = dls.length
       ? Object.entries(byWhat).map(([w, ds]) => `<li>${esc(w)}: ${ds.map(d => `<a href="${url(d.path)}">${d.fmt}</a>`).join(" · ")}</li>`).join("")
       : `<li>No downloads for this country.</li>`;
+    // the forecast first, then the season just past (Isma, 25 Nov 2026: "the forecast should appear more at forefront")
     box.innerHTML = `
-      <section class="cp-sec"><h3>Latest completed season (observed)</h3>${now}</section>
       <section class="cp-sec"><h3>Forecast, ${esc(S.n6.label)}</h3>
         <p class="cp-sub">Issued ${esc(monthLong(S.init))}, for ${esc(label)}${S.region ? " (region)" : " as a whole"}.
           A verdict needs a model to lean: at least half its runs in one third and a past record of telling that
           third apart. Each block opens to its detail.</p>${groups}</section>
+      <section class="cp-sec"><h3>Latest completed season (observed)</h3>${now}</section>
       <section class="cp-sec"><h3>Past El Niño seasons</h3>${past}
         <p class="cp-sub">${downloadsOf(S.country, S.packs).length ? `Season by season, for every region: Full analysis (Excel),
           sheet "Past events"; every` : "Every"} past event charted month by month: Event replay.</p></section>

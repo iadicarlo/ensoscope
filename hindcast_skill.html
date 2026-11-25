@@ -7,7 +7,7 @@
   <meta name="description" content="ENSO forecast skill verified against observations: temporal correlation and intensity discrimination by start month and lead time.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/hindcast_skill.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261120b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
   <style>
     /* Skill page layout. Colours, type and radii come from the tokens in style.css. */
 
@@ -69,14 +69,14 @@
       .tc-zone, .cbar-grad, .sw-useful, .disc-fill, td.cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261120b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="hindcast_skill">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261120b" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -87,34 +87,16 @@
         </div>
         <a href="country.html" data-nav="country">Your country</a>
         <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="map_explorer">Teleconnections</span>
-          <div class="nav-dropdown-menu">
-            <a href="map_explorer.html" data-nav-item="telecon_maps">Maps</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="hindcasts">Hindcasts</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_explorer.html" data-nav-item="hindcast_enso">ENSO</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle active" data-nav="skill">Skill</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_skill.html" class="active" data-nav-item="skill_enso">ENSO</a>
-          </div>
-        </div>
+        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
+        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
+        <a href="hindcast_skill.html" data-nav="skill" class="active">Skill</a>
       </nav>
     </div>
   </header>
 
   <main>
     <h1 class="page-title">Skill</h1>
-    <p class="page-subtitle">
-      ENSO Index Skill: Hindcast Verification. How well the forecast models have predicted El Niño and La Niña in the past, checked against what
-      actually happened, for every start month and lead time over <span id="hc-period">1993-2026</span>.
-    </p>
+    <p class="page-subtitle">How well the models have forecast El Niño and La Niña in the past, for every start month and lead time over <span id="hc-period">1993-2026</span>.</p>
 
     <section class="section">
       <h2>What am I looking at?</h2>
@@ -215,8 +197,8 @@
     </section>
   </main>
 
-  <script src="static/lib/chart.umd.min.js?v=20261120b"></script>
-  <script src="static/js/chart_theme.js?v=20261120b"></script>
+  <script src="static/lib/chart.umd.min.js?v=20261125a"></script>
+  <script src="static/js/chart_theme.js?v=20261125a"></script>
   <script>
     const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     let SKILL = null, CURRENT = null;
@@ -388,8 +370,8 @@
     }
 
     Promise.all([
-      fetch("data/hindcast_skill.json?v=20261120b").then(r=>r.json()),
-      fetch("data/skill_timeseries.json?v=20261120b").then(r=>r.json()).catch(()=>null),
+      fetch("data/hindcast_skill.json?v=20261125a").then(r=>r.json()),
+      fetch("data/skill_timeseries.json?v=20261125a").then(r=>r.json()).catch(()=>null),
     ]).then(([d, ts])=>{
       SKILL = d; TS = ts;
       { const r = ramp(), c = t => `rgb(${r.at(t).join(",")})`, mid = `${(100 * (USEFUL - RAMP_LO) / (1 - RAMP_LO)).toFixed(3)}%`;
@@ -408,6 +390,6 @@
         `<p class="callout"><b>Note.</b> Error loading skill data: ${e.message}</p>`;
     });
   </script>
-  <script src="static/js/site.js?v=20261120b"></script>
+  <script src="static/js/site.js?v=20261125a"></script>
 </body>
 </html>

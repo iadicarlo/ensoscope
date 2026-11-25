@@ -7,7 +7,7 @@
   <meta name="description" content="Methodology and open data sources behind the ENSOscope ENSO forecasts, skill verification and teleconnection composites, with DOIs.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/methodology.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261120b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
   <style>
     /* Methodology layout. Shared components live in style.css. */
     .section .prose { max-width: var(--measure); }
@@ -23,14 +23,14 @@
     table.datasets td { vertical-align: top; line-height: 1.45; }
     @media (max-width: 600px) { table.datasets th[scope=row] { width: auto; min-width: 8rem; } }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261120b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="methodology">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261120b" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -41,24 +41,9 @@
         </div>
         <a href="country.html" data-nav="country">Your country</a>
         <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="map_explorer">Teleconnections</span>
-          <div class="nav-dropdown-menu">
-            <a href="map_explorer.html" data-nav-item="telecon_maps">Maps</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="hindcasts">Hindcasts</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_explorer.html" data-nav-item="hindcast_enso">ENSO</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="skill">Skill</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_skill.html" data-nav-item="skill_enso">ENSO</a>
-          </div>
-        </div>
+        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
+        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
+        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
       </nav>
     </div>
   </header>
@@ -67,10 +52,7 @@
     <div class="page-head" style="padding-top:0">
       <p class="kicker">About</p>
       <h1 class="page-title">Methodology</h1>
-      <p class="page-subtitle">
-        How the forecasts, the ENSO classification, the skill verification, and the teleconnection
-        composites are produced.
-      </p>
+      <p class="page-subtitle">How the forecasts, the ENSO classes, the skill checks and the teleconnection maps are made.</p>
     </div>
 
     <section class="section" id="enso-classes">
@@ -744,6 +726,6 @@
     </section>
   </main>
 
-  <script src="static/js/site.js?v=20261120b"></script>
+  <script src="static/js/site.js?v=20261125a"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   <meta name="description" content="Interactive El Niño / La Niña teleconnection maps: how each ENSO phase shifts rainfall, drought and heat stress by region and season.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/map_explorer.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261120b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
   <style>
     /* Teleconnections page layout. Colours, type and radii come from the tokens in style.css. */
 
@@ -48,6 +48,7 @@
 
     /* Fig. 2: the map in its figure card */
     #map-container { position: relative; overflow: hidden; }
+    .map-hint { margin: var(--s2) 0 0; font-size: var(--fs-xs); color: var(--muted); }
     #map { height: 560px; background: transparent; position: relative; }
 
     /* Colour bar, inside the key box under the map */
@@ -128,14 +129,14 @@
       #map-container canvas { width: 100% !important; height: auto !important; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261120b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="map_explorer">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261120b" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -146,34 +147,16 @@
         </div>
         <a href="country.html" data-nav="country">Your country</a>
         <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="map_explorer">Teleconnections</span>
-          <div class="nav-dropdown-menu">
-            <a href="map_explorer.html" data-nav-item="telecon_maps">Maps</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="hindcasts">Hindcasts</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_explorer.html" data-nav-item="hindcast_enso">ENSO</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="skill">Skill</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_skill.html" data-nav-item="skill_enso">ENSO</a>
-          </div>
-        </div>
+        <a href="map_explorer.html" data-nav="map_explorer" class="active">Teleconnections</a>
+        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
+        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
       </nav>
     </div>
   </header>
 
   <main>
     <h1 class="page-title">Teleconnections</h1>
-    <p class="page-subtitle">
-      Interactive ENSO Rainfall Map. Gridded phase-composite rainfall indicators on an interactive globe.
-      Drag to rotate · Scroll to zoom · Click a country to drill down.
-    </p>
+    <p class="page-subtitle">How El Niño and La Niña have shifted rain, drought and heat around the world, season by season.</p>
 
     <p class="callout"><strong>New here?</strong> Leave <em>Source</em> on its default, pick a <em>Hazard</em> and a
            <em>Season</em>, and read the colour. Every term below is explained in plain words on the
@@ -200,7 +183,7 @@
       <div class="card no-print">
       <div class="map-controls">
         <div class="map-ctrl-group">
-          <label>Source</label>
+          <label for="ctrl-source">Source</label>
           <select id="ctrl-source" onchange="setSource(this.value)">
             <option value="obs">Observed rainfall (CHIRPS)</option>
             <option value="era5">Reanalysis for heat (ERA5)</option>
@@ -208,7 +191,7 @@
           </select>
         </div>
         <div class="map-ctrl-group">
-          <label>Season</label>
+          <label for="ctrl-season">Season</label>
           <select id="ctrl-season">
             <option value="djf">DJF (Dec-Feb)</option>
             <option value="mam">MAM (Mar-May)</option>
@@ -217,7 +200,7 @@
           </select>
         </div>
         <div class="map-ctrl-group">
-          <label>ENSO phase</label>
+          <label for="ctrl-phase">ENSO phase</label>
           <select id="ctrl-phase">
             <!-- Pooled first: they average over every event of that sign
                  regardless of intensity, and they are the only observed option
@@ -244,11 +227,11 @@
           </div>
         </div>
         <div class="map-ctrl-group">
-          <label>Metric</label>
+          <label for="ctrl-variable">Metric</label>
           <select id="ctrl-variable"></select>
         </div>
         <div class="map-ctrl-group">
-          <label>Projection</label>
+          <label for="ctrl-projection">Projection</label>
           <select id="ctrl-projection">
             <option value="orthographic" selected>Orthographic (globe)</option>
             <option value="robinson">Robinson (flat)</option>
@@ -267,7 +250,7 @@
           </div>
         </div>
         <div class="map-ctrl-group" id="prob-ratio-controls" style="display:none">
-          <label>Min. prob. change shown</label>
+          <label for="ctrl-prob-threshold">Min. prob. change shown</label>
           <select id="ctrl-prob-threshold" onchange="setProbThreshold()">
             <option value="0">All pixels</option>
             <option value="30" selected>≥ 30% change</option>
@@ -293,6 +276,7 @@
         <div id="map-tooltip"></div>
         <div id="map-loading">Loading data…</div>
       </div>
+      <p class="map-hint">Drag to rotate · scroll to zoom · click a country to look closer.</p>
 
       <div class="key">
         <div class="cbar" id="colorbar">
@@ -349,15 +333,15 @@
     </section>
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261120b"></script>
-  <script src="static/lib/d3-geo-projection.min.js?v=20261120b"></script>
+  <script src="static/lib/d3.min.js?v=20261125a"></script>
+  <script src="static/lib/d3-geo-projection.min.js?v=20261125a"></script>
   <!-- Must precede map_explorer.js: it defines window.ENSOSCOPE_DATA_BASE, which
        decides whether the heavy tiles come from the bucket or this origin. -->
-  <script src="static/js/data_base.js?v=20261120b"></script>
-  <script src="static/js/index_names.js?v=20261120b"></script>
-  <script src="static/js/forecast_signal.js?v=20261120b"></script>
-  <script src="static/js/ramps.js?v=20261120b"></script>
-  <script src="static/js/map_explorer.js?v=20261120b"></script>
-  <script src="static/js/site.js?v=20261120b"></script>
+  <script src="static/js/data_base.js?v=20261125a"></script>
+  <script src="static/js/index_names.js?v=20261125a"></script>
+  <script src="static/js/forecast_signal.js?v=20261125a"></script>
+  <script src="static/js/ramps.js?v=20261125a"></script>
+  <script src="static/js/map_explorer.js?v=20261125a"></script>
+  <script src="static/js/site.js?v=20261125a"></script>
 </body>
 </html>

@@ -7,23 +7,23 @@
   <meta name="description" content="Explore the ENSO hindcast archive (1993-2026): past forecasts and observed phases by month and year.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/hindcast_explorer.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261120b">
-  <script src="static/lib/chart.umd.min.js?v=20261120b"></script>
-  <script src="static/js/chart_theme.js?v=20261120b"></script>
+  <link rel="stylesheet" href="static/css/style.css?v=20261125a">
+  <script src="static/lib/chart.umd.min.js?v=20261125a"></script>
+  <script src="static/js/chart_theme.js?v=20261125a"></script>
   <style>
     /* Hindcasts page layout. Shared components live in style.css. */
     .hx-plot { position: relative; height: 280px; }
     .hx-yunit { display: block; font-size: var(--fs-xs); color: var(--muted); margin: var(--s2) 0 2px; }
     @media (max-width: 600px) { .hx-plot { height: 240px; } .controls .field, .controls select { width: 100%; } }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261120b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261125a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="hindcast_explorer">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261120b" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125a" class="site-logo" alt=""><span>ENSO</span>scope</a>
       <nav>
         <div class="nav-dropdown">
           <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
@@ -34,24 +34,9 @@
         </div>
         <a href="country.html" data-nav="country">Your country</a>
         <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="map_explorer">Teleconnections</span>
-          <div class="nav-dropdown-menu">
-            <a href="map_explorer.html" data-nav-item="telecon_maps">Maps</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle active" data-nav="hindcasts">Hindcasts</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_explorer.html" class="active" data-nav-item="hindcast_enso">ENSO</a>
-          </div>
-        </div>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="skill">Skill</span>
-          <div class="nav-dropdown-menu">
-            <a href="hindcast_skill.html" data-nav-item="skill_enso">ENSO</a>
-          </div>
-        </div>
+        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
+        <a href="hindcast_explorer.html" data-nav="hindcasts" class="active">Hindcasts</a>
+        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
       </nav>
     </div>
   </header>
@@ -60,11 +45,7 @@
     <div class="page-head" style="padding-top:0">
       <p class="kicker">Hindcasts</p>
       <h1 class="page-title">Hindcasts</h1>
-      <p class="page-subtitle">
-      Browse every run of the Niño index past forecasts for any available year/month in the hindcast archive.
-      Each spaghetti line is one run; the thick line is the median of the runs; the dotted black line is the observed value.
-      Observed overlays use the relative observational indices, each box minus the concurrent 20°S to 20°N tropical mean (SST standardized to a fixed 1980-2014 baseline; Niño-3 precipitation shown as anomaly in mm/day).
-      </p>
+      <p class="page-subtitle">What the models forecast for the Niño index in past years, run by run, against what was observed.</p>
     </div>
 
     <div class="card">
@@ -142,14 +123,17 @@
           <div class="key" id="hxp-key"></div>
           <div class="threshold-legend" id="hxp-phase-legend" hidden></div>
         </div>
-        <figcaption><b>Fig. 2. Runs from each model, for one past start.</b></figcaption>
+        <figcaption><b>Fig. 2. Runs from each model, for one past start.</b> Each thin line is one run; the thick
+          line is the median of the runs; the dotted black line is the observed value. The observed index is the
+          relative one, each box minus the concurrent 20°S to 20°N tropical mean (SST standardized to a fixed
+          1980-2014 baseline; Niño-3 precipitation shown as anomaly in mm/day).</figcaption>
       </figure>
     </section>
   </main>
 
-  <script src="static/js/data_base.js?v=20261120b"></script>
+  <script src="static/js/data_base.js?v=20261125a"></script>
 
-  <script src="static/js/app.js?v=20261120b"></script>
-  <script src="static/js/site.js?v=20261120b"></script>
+  <script src="static/js/app.js?v=20261125a"></script>
+  <script src="static/js/site.js?v=20261125a"></script>
 </body>
 </html>

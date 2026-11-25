@@ -208,6 +208,38 @@ function _prelimSuffix(months) {
   return ` (${months.map(name).join(", ")} preliminary)`;
 }
 
+// The hover readout of a replay chart: one line in its own row under the canvas, so it can never cover the
+// curve being read or the month readout above the plot. Chart.js hands over the filtered items, the title and
+// the label lines built by the tooltip callbacks; this only writes them out. Opacity 0 (pointer gone) clears it.
+// The row goes under the rainy-season strip when the chart has one (the strip is always put straight after
+// the canvas, so it stays tied to the axis), and is made with the chart, so the first hover moves nothing.
+function _hoverSlot(canvas) {
+  const wrap = canvas && canvas.parentElement;
+  if (!wrap || !wrap.parentElement) return null;
+  let out = wrap.parentElement.querySelector(":scope > .rp-hover");
+  if (!out) {
+    out = document.createElement("p");
+    out.className = "rp-hover";
+    out.setAttribute("aria-live", "polite");
+    const strip = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains("rp-cal") ? wrap.nextElementSibling : null;
+    (strip || wrap).after(out);
+  }
+  return out;
+}
+
+function _hoverLine(context) {
+  const { chart, tooltip } = context;
+  const out = _hoverSlot(chart.canvas);
+  if (!out) return;
+  const lines = tooltip && tooltip.opacity !== 0 ? (tooltip.body || []).map(b => b.lines.join(" ")) : [];
+  const keep = lines.map((t, k) => [t, (tooltip.labelColors || [])[k]]).filter(([t]) => t);
+  if (!keep.length) { out.textContent = ""; return; }
+  const esc = t => String(t).replace(/[&<>\x22]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\x22": "&quot;" })[ch]);
+  const title = (tooltip.title || []).join(" ");
+  out.innerHTML = (title ? `<b>${esc(title)}</b>` : "") + keep.map(([t, c]) =>
+    `<span class="rp-hover-i"><i style="background:${esc((c && c.borderColor) || "currentColor")}"></i>${esc(t)}</span>`).join("");
+}
+
 function _lineChart(canvasId, key, labels, main, others, opts) {
   _destroy(key);
   const ctx = document.getElementById(canvasId);
@@ -265,6 +297,7 @@ function _lineChart(canvasId, key, labels, main, others, opts) {
   if (unitEl) unitEl.textContent = opts.yTitle || "";
   ctx.setAttribute("aria-label", `${opts.yTitle || ""}: ${main.label}, month by month, `
     + `against ${others.length} other event${others.length === 1 ? "" : "s"}`);
+  _hoverSlot(ctx);                              // the hover row exists before the first hover
   RP.charts[key] = new Chart(ctx, {
     type: "line",
     plugins: [monthMarker].concat(opts.plugins || []),
@@ -321,16 +354,11 @@ function _lineChart(canvasId, key, labels, main, others, opts) {
         legend: { display: false },
         directLabels: { enabled: !!opts.direct },
         tooltip: {
-          // Compact on purpose: at the default sizing this box covered a quarter
-          // of a panel, so pointing at a line hid the very curve being read.
-          padding: { top: 5, bottom: 5, left: 7, right: 7 },
-          boxPadding: 3,
-          boxWidth: 7,
-          boxHeight: 7,
-          usePointStyle: true,
-          caretSize: 4,
-          titleMarginBottom: 3,
-          displayColors: true,
+          // Printed on one line UNDER the chart, never as a box over it (Isma, 25 Nov 2026: the box carrying
+          // "24.7 mm" and the event's full name covered the month readout and was cut at the chart's edge).
+          // The callbacks below still build the text; _hoverLine only places it.
+          enabled: false,
+          external: _hoverLine,
           // Chart.js passes (item, index, items, DATA) here, not the chart, so
           // reading _rpNear off the fourth argument always read undefined and
           // the nearest grey line was filtered out of its own tooltip: the line
@@ -358,7 +386,9 @@ function _lineChart(canvasId, key, labels, main, others, opts) {
               // directly below still carries the full names, so nothing is lost:
               // the intensity is already stated there and in the event selector.
               const full = item.dataset.label || "";
-              const short = /neutral/i.test(full) ? "Neutral"
+              // the event's own line goes by the name it carries on the chart ("This event"), not by its long label
+              const short = item.dataset.directText ? item.dataset.directText
+                : /neutral/i.test(full) ? "Neutral"
                 : full.replace(/\s*\((extreme|strong|moderate)\)\s*$/i, "")
                       .replace(/\s+El Ni.o|\s+La Ni.a/i, "");
               // A comparison line is aligned on ITS OWN year 0, so index i is a
@@ -1525,6 +1555,8 @@ function _enlargePanel(panel) {
   document.getElementById("rp-modal-sub").textContent = sub ? sub.textContent.trim() : "";
 
   if (_rpModalChart) _rpModalChart.destroy();
+  const row = _hoverSlot(target);           // the dialog's chart has its hover row too, empty until a hover
+  if (row) row.textContent = "";
   modal.hidden = false;                     // must be visible before Chart measures it
   _rpModalChart = new Chart(target.getContext("2d"), {
     type: src.config.type,
@@ -1688,7 +1720,10 @@ function _impLabel(e) {
 function _impDrawRain(sel, nMonths, px, trackW) {
   const svg = document.getElementById("rp-imp-rain");
   const wrap = document.getElementById("rp-imp-drivers");
-  if (!svg || !wrap) return;
+  const lab = document.getElementById("rp-imp-dlab");
+  if (!svg || !wrap || !lab) return;
+  // the label is its own line above the row, so it goes with the row
+  const hide = () => { wrap.hidden = true; lab.hidden = true; lab.textContent = ""; };
   // The driver has to match the theme. Showing rainfall under "Extreme heat"
   // invited the reader to read a heat wave off a rain curve. Disease keeps
   // rainfall: Anyamba et al. 2019 ties cholera and Rift Valley fever to
@@ -1713,12 +1748,12 @@ function _impDrawRain(sel, nMonths, px, trackW) {
   };
   const drv = DRIVER[RPIMP.theme] || DRIVER.water;
   const S = RP.country && RP.country.series;
-  if (!S || !RP.country.times || drv.keys.some(k => !S[k])) { wrap.hidden = true; return; }
+  if (!S || !RP.country.times || drv.keys.some(k => !S[k])) { hide(); return; }
 
   const want = _monthsFrom(sel.window_start, nMonths);
   const parts = drv.keys.map(k => _sliceByMonths(RP.country.times, S[k], want));
   const base = drv.vsNeutral ? drv.keys.map(k => (RP.country.neutral || {})[k]) : null;
-  if (base && base.some(b => !b || b.length !== 12)) { wrap.hidden = true; return; }
+  if (base && base.some(b => !b || b.length !== 12)) { hide(); return; }
 
   const v = want.map((ym, i) => {
     let tot = 0;
@@ -1735,8 +1770,9 @@ function _impDrawRain(sel, nMonths, px, trackW) {
     }
     return tot;
   });
-  if (!v.some(x => x != null)) { wrap.hidden = true; return; }
+  if (!v.some(x => x != null)) { hide(); return; }
   wrap.hidden = false;
+  lab.hidden = false;
 
   const H = RPIMP.big ? 210 : 96, mid = H / 2;
   const amp = Math.max(...v.map(x => Math.abs(x || 0)), 1);
@@ -1781,7 +1817,7 @@ function _impDrawRain(sel, nMonths, px, trackW) {
     + `x2="${first < 0 ? trackW : xs(last).toFixed(1)}" y2="${mid}" stroke="#C9D3DB" stroke-width="1"/>`;
   const peak = Math.max(...v.map(x => (x == null ? -Infinity : x)));
   const gap = v.length - v.filter(x => x != null).length;
-  document.getElementById("rp-imp-dlab").textContent =
+  lab.textContent =
     `${drv.name}, ${RP.country.label || "this country"} `
     + `(peak ${peak > 0 ? "+" : ""}${peak.toFixed(drv.dp)} ${drv.unit}`
     + (gap ? `, observed record ends ${RP.country.times[RP.country.times.length - 1]}` : "")
