@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,13 +7,14 @@
   <meta name="description" content="ENSO forecast skill verified against observations: temporal correlation and intensity discrimination by start month and lead time.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/hindcast_skill.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* Skill page layout. Colours, type and radii come from the tokens in style.css. */
 
-    /* Fig. 1: how skill is measured, ink lines on light zones */
+    /* Fig. 2: how skill is measured, ink lines on light zones */
     .tc-chain svg { display: block; width: 100%; height: auto; }
-    .tc-chain .narrow { display: none; max-width: 300px; margin: 0 auto; }
+    .tc-chain .narrow { display: none; max-width: 300px; margin: 0; }   /* left edge, as every figure (design system 2.8) */
     .tc-zone  { fill: var(--zone); }
     .tc-ico   { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .tc-ico-2 { fill: none; stroke: var(--other); stroke-width: 1.5; stroke-linecap: round; }
@@ -22,7 +23,7 @@
     .tc-title { fill: var(--ink); font-weight: 600; font-size: 14.5px; }
     .tc-sub   { fill: var(--muted); font-size: 12.5px; }
 
-    /* Fig. 2: skill heatmaps, a table with coloured cells */
+    /* Fig. 1: skill heatmaps, a table with coloured cells */
     .hm-wrap { overflow-x: auto; margin-bottom: var(--s5); }
     table.heatmap { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
     table.heatmap th, table.heatmap td { text-align: center; padding: 0; width: 40px; height: 30px; border: 1px solid var(--card); }
@@ -69,38 +70,46 @@
       .tc-zone, .cbar-grad, .sw-useful, .disc-fill, td.cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="hindcast_skill">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill" class="active">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
-    <h1 class="page-title">Skill</h1>
+    <div class="page-head">
+    <h1 class="page-title" id="sk-h1">Skill</h1>
+    <!-- the frame (design system): headline with its number, four tiles, from hindcast_skill.json -->
+    <div id="ds-head" hidden></div>
     <p class="page-subtitle">How well the models have forecast El Niño and La Niña in the past, for every start month and lead time over <span id="hc-period">1993-2026</span>.</p>
+      <p id="ds-stamp" hidden></p>
+    <div id="ds-tiles" hidden></div>
+    </div>
+      <ul id="ds-chips" hidden></ul>
 
     <section class="section">
+      <figure class="fig">
+        <div class="card">
+          <div class="seg ds-controls" id="model-toolbar" role="group" aria-label="Forecast model"></div>
+          <div id="heatmaps" style="margin-top:var(--s4)"><p class="muted">Loading skill heatmaps…</p></div>
+          <!-- the colour bar and key: the shared components (ds.js) -->
+          <div id="skill-cb" hidden></div>
+          <div id="skill-key"></div>
+        </div>
+        <figcaption><b>Fig. 1. Skill by start month and lead time.</b></figcaption>
+      </figure>
+    </section>
+
+    <!-- How to read the heatmaps, after them: the answer first (one page skeleton, 25 Nov 2026) -->
+    <section class="section" data-ds-section>
       <h2>What am I looking at?</h2>
-      <p class="prose">Each heatmap below grades how <strong>skilful</strong> a forecast model has been at predicting
+      <p class="prose">Each heatmap above grades how <strong>skilful</strong> a forecast model has been at predicting
         ENSO, by replaying its past forecasts (hindcasts) and comparing them against what was actually
         observed. Higher, darker numbers mean more reliable; pale, lower numbers mean less reliable.</p>
       <figure class="fig tc-chain">
@@ -108,7 +117,7 @@
           <svg class="wide" viewBox="0 0 820 152" role="img" aria-label="How skill is measured: replay the model's past forecasts, compare them to what actually happened, and score how close with a correlation from 0 to 1."><defs><marker id="sk-ah-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="46" r="13"/><path class="tc-ico" d="M121 46 V37 M121 46 l6 4"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · Replay past forecasts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">replay the model's</tspan><tspan x="121" y="127">past hindcasts</tspan></text><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M388 41 q11 -10 22 0 t22 0"/><path class="tc-ico-2" d="M388 53 q11 -10 22 0 t22 0"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · Compare to reality</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">what actually</tspan><tspan x="410" y="127">happened</tspan></text><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M684 53 a15 15 0 0 1 30 0"/><path class="tc-ico" d="M699 53 L709 41"/><circle class="tc-head" cx="699" cy="53" r="2.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Score how close</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">correlation,</tspan><tspan x="699" y="127">0 (none) to 1 (perfect)</tspan></text><path class="tc-arrow" d="M242 76 H289" marker-end="url(#sk-ah-w)"/><path class="tc-arrow" d="M531 76 H578" marker-end="url(#sk-ah-w)"/></svg>
           <svg class="narrow" viewBox="0 0 300 430" aria-hidden="true"><defs><marker id="sk-ah-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><g transform="translate(29 -10)"><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="46" r="13"/><path class="tc-ico" d="M121 46 V37 M121 46 l6 4"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · Replay past forecasts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">replay the model's</tspan><tspan x="121" y="127">past hindcasts</tspan></text></g><g transform="translate(-260 140)"><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M388 41 q11 -10 22 0 t22 0"/><path class="tc-ico-2" d="M388 53 q11 -10 22 0 t22 0"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · Compare to reality</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">what actually</tspan><tspan x="410" y="127">happened</tspan></text></g><g transform="translate(-549 290)"><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M684 53 a15 15 0 0 1 30 0"/><path class="tc-ico" d="M699 53 L709 41"/><circle class="tc-head" cx="699" cy="53" r="2.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Score how close</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">correlation,</tspan><tspan x="699" y="127">0 (none) to 1 (perfect)</tspan></text></g><path class="tc-arrow" d="M150 130 V151" marker-end="url(#sk-ah-n)"/><path class="tc-arrow" d="M150 280 V301" marker-end="url(#sk-ah-n)"/></svg>
         </div>
-        <figcaption><b>Fig. 1. How skill is measured.</b> That score is the <strong>skill</strong>: 1.0 is perfect, 0.6 or above is useful skill, near 0 is no skill.</figcaption>
+        <figcaption><b>Fig. 2. How skill is measured.</b> That score is the <strong>skill</strong>: 1.0 is perfect, 0.6 or above is useful skill, near 0 is no skill.</figcaption>
       </figure>
       <div class="skill-definitions">
         <p><strong>New here?</strong> You do not need the terms below to read the maps: the colour runs from pale lavender (no skill) to deep purple, and darker, closer to 1.0, means more skill. They are explained in plain words on the <a href="guide.html">Guide</a>.</p>
@@ -125,25 +134,8 @@
       </div>
     </section>
 
-    <section class="section">
-      <figure class="fig">
-        <div class="card">
-          <div class="seg" id="model-toolbar" role="group" aria-label="Forecast model"></div>
-          <div id="heatmaps" style="margin-top:var(--s4)"><p class="muted">Loading skill heatmaps…</p></div>
-          <div class="key">
-            <div class="cbar">
-              <span class="cbar-title">temporal correlation (hindcast mean vs obs)</span>
-              <div class="cbar-grad"><span class="cbar-mark"></span></div>
-              <div class="cbar-ticks"><span style="left:0">0.3 or less</span><span style="left:42.857%">0.6</span><span style="left:100%">1.0</span></div>
-            </div>
-            <span class="k"><span class="sw-useful"></span>Outline: 0.6 or above, useful skill</span>
-          </div>
-        </div>
-        <figcaption><b>Fig. 2. Skill by start month and lead time.</b></figcaption>
-      </figure>
-    </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France · COBE-SST 2">
       <h2>The actual track: hindcast vs observations</h2>
       <p class="prose">A correlation number is abstract, so here is the track behind it: observed (black) versus the
         average of the hindcast runs at <strong>L3</strong> (blue for SEAS5, red for Météo-France), the forecast started two months before
@@ -154,10 +146,7 @@
           <div class="seg" id="ts-region-bar" role="group" aria-label="Region"></div>
           <div class="panel-head" style="margin-top:var(--s4)"><span class="panel-title" id="ts-title"></span></div>
           <div class="ts-plot"><canvas id="ts-chart" role="img"></canvas></div>
-          <div class="key">
-            <span class="k"><span class="mk-line" style="border-color:var(--ink)"></span>Observed</span>
-            <span class="k"><span class="mk-line" id="ts-key-line"></span><span id="ts-key-label"></span></span>
-          </div>
+          <div id="ts-key"></div>
         </div>
         <figcaption><b>Fig. 3. The actual track.</b>
           <p class="source">Observations: SST indices from <strong>COBE-SST 2</strong> (Hirahara et al. 2014); the Niño 3
@@ -167,7 +156,7 @@
       </figure>
     </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France · COBE-SST 2">
       <h2>Intensity discrimination: does the model get the strength right?</h2>
       <p class="prose">Correlation says the model tracks the index, but for action what matters is the
         <strong>intensity class</strong>. Only a handful of strong or extreme events are on record, so
@@ -197,8 +186,8 @@
     </section>
   </main>
 
-  <script src="static/lib/chart.umd.min.js?v=20261125b"></script>
-  <script src="static/js/chart_theme.js?v=20261125b"></script>
+  <script src="static/lib/chart.umd.min.js?v=20261126a"></script>
+  <script src="static/js/chart_theme.js?v=20261126a"></script>
   <script>
     const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     let SKILL = null, CURRENT = null;
@@ -349,14 +338,17 @@
       const sysVar = model === "mf9" ? "--mf9" : "--seas5";
       const hcLabel = `${short} hindcast (L3, started two months earlier)`;
       document.getElementById("ts-title").textContent = `${tsLabel(reg)} (${reg.unit}), ${short}, 1993-2026`;
-      document.getElementById("ts-key-line").style.borderColor = `var(${sysVar})`;
-      document.getElementById("ts-key-label").textContent = hcLabel;
+      const dash = (tok(model === "mf9" ? "--mf9-dash" : "--seas5-dash") || "none");
+      document.getElementById("ts-key").innerHTML = window.ENSO_DS.keyHtml([
+        { line: { colour: "var(--ink)", width: 1.5 }, label: "Observed" },
+        { line: { colour: `var(${sysVar})`, width: 1.5, dash }, label: hcLabel }]);
       ctx.setAttribute("aria-label", `${tsLabel(reg)}, observed and ${hcLabel}, 1993-2026`);
       window._tsChart = new Chart(ctx.getContext("2d"), {
         type:"line",
         data:{ labels: TS.t, datasets:[
           {label:"Observed", data: TS.obs[reg.key], borderColor: tok("--ink"), borderWidth:1.5, pointRadius:0, spanGaps:false},
-          {label: hcLabel, data:(TS.hindcast[model]||{})[reg.key]||[], borderColor: tok(sysVar), borderWidth:1.5, pointRadius:0, spanGaps:false},
+          {label: hcLabel, data:(TS.hindcast[model]||{})[reg.key]||[], borderColor: tok(sysVar), borderWidth:1.5, pointRadius:0, spanGaps:false,
+           borderDash: dash === "none" ? [] : dash.split(/\s+/).map(Number)},
         ]},
         options:{ responsive:true, maintainAspectRatio:false,
           interaction:{mode:"index", intersect:false},
@@ -370,13 +362,35 @@
     }
 
     Promise.all([
-      fetch("data/hindcast_skill.json?v=20261125b").then(r=>r.json()),
-      fetch("data/skill_timeseries.json?v=20261125b").then(r=>r.json()).catch(()=>null),
+      fetch("data/hindcast_skill.json?v=20261126a").then(r=>r.json()),
+      fetch("data/skill_timeseries.json?v=20261126a").then(r=>r.json()).catch(()=>null),
     ]).then(([d, ts])=>{
       SKILL = d; TS = ts;
-      { const r = ramp(), c = t => `rgb(${r.at(t).join(",")})`, mid = `${(100 * (USEFUL - RAMP_LO) / (1 - RAMP_LO)).toFixed(3)}%`;
-        document.querySelector(".cbar-grad").style.background =
-          `linear-gradient(to right, ${c(0)} 0%, ${c(r.tA)} ${mid}, ${c(r.tB)} ${mid}, ${c(1)} 100%)`; }
+      // the design system's frame: how much of the start-month and lead grid has useful skill, per model
+      (function () {
+        const DS = window.ENSO_DS, F = DS.skillFacts(d), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        if (!F.length) return;
+        const cells = F[0].cells, src = d.hindcast_period ? `past forecasts ${d.hindcast_period}` : "past forecasts";
+        const useful = F.map(f => ({ model: f.model, value: String(f.useful) }));
+        DS.headline(document.getElementById("ds-head"), { h1: true, kicker: `Skill · ${F.map(f => f.model).join(" and ")}`,
+          text: ["Niño 3.4: useful skill (a correlation of 0.6 or more) in ", { b: DS.range(useful).text }, ` of the ${cells} start months and leads.`],
+          models: useful, sub: ["Each model's mean forecast against the observed relative Niño 3.4; the heatmaps below show every cell."] });
+        document.getElementById("sk-h1").hidden = true;
+        const pct = k => F.map(f => ({ model: f.model, value: f[k] === null ? null : `${Math.round(f[k])}%` }));
+        const ok = vs => vs.every(x => x.value !== null);
+        DS.tiles(document.getElementById("ds-tiles"), [
+          { label: "Weakest cell", values: F.map(f => ({ model: f.model, value: f.weak.v.toFixed(2), note: `${MON[f.weak.start - 1]} start, lead ${f.weak.lead}` })),
+            what: "correlation", period: "every start and lead", source: src },
+          { label: "Six months ahead", values: F.map(f => ({ model: f.model, value: f.l6 === null ? null : f.l6.toFixed(2) })),
+            what: "correlation, average of the 12 start months", period: "lead 6", source: src },
+          ok(pct("en")) && { label: "Strong El Niño caught", values: pct("en"), what: "runs strong or extreme when observed so", period: "every start and lead", source: src },
+          ok(pct("ln")) && { label: "Strong La Niña caught", values: pct("ln"), what: "runs strong or extreme when observed so", period: "every start and lead", source: src },
+        ]);
+      })();
+      // the shared colour bar on the fixed 0.3 to 1 range (0.3 or less takes the light end, so one end cap), and the key
+      window.ENSO_DS.colorbar(document.getElementById("skill-cb"), { title: "Temporal correlation, hindcast mean against observations",
+        min: RAMP_LO, max: 1, caps: "lo", color: t => corrRGB(RAMP_LO + t * (1 - RAMP_LO)) });
+      document.getElementById("skill-key").innerHTML = window.ENSO_DS.keyHtml([{ swatchClass: "sw-useful", label: "Outline: 0.6 or above, useful skill" }]);
       document.getElementById("hc-period").textContent = (d.hindcast_period||"");
       const tb = document.getElementById("model-toolbar");
       const models = Object.keys(d.models||{});
@@ -390,6 +404,7 @@
         `<p class="callout"><b>Note.</b> Error loading skill data: ${e.message}</p>`;
     });
   </script>
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

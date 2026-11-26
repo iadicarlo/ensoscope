@@ -15,6 +15,40 @@
  */
 window.ENSOSCOPE_UPDATES = [
   {
+    date: "2026-11-26",
+    tag: "New feature",
+    title: "A clearer site, downloads that match it, and Europe no longer covered",
+    items: [
+      "Every page now opens with one sentence that gives its main result and its number, for example how likely a strong El Niño is, or how much rain fell in a country during a past event. Under it, four boxes give the other key numbers, each with what it measures, the period and the source.",
+      "Where the two forecast models give different values, the site shows their range, such as 114 to 136% of normal, and names each model with its own value just under it. It never averages the two models.",
+      "Sections are numbered, and every map and chart uses the same kind of legend. Maps of a difference from normal have one fixed colour scale for each variable and kind of map (forecast, latest season, past El Niño seasons), the same for every country and month, so a colour always means the same amount. The colours come in clear steps around a near-normal class and stay distinct for readers with red-green colour blindness; rain runs from 25 to 175% of normal, with 85 to 115% as near normal. Seasons are written in words, such as December to February.",
+      "The menu is simpler, and Your country is the single place for a country's forecast, its regions and its downloads.",
+      "The One-page summaries and Full analyses now match the site: the same colour scales and steps, regions with no data or no forecast hatched, and each forecast model in one colour throughout (SEAS5 dark grey, Météo-France sand). Where a map of rain in past El Niño seasons is near normal in every region, a sentence under it says so and gives the range.",
+      "France, Germany, Greece, Italy, Portugal, Spain and the United Kingdom are no longer covered. El Niño and La Niña have only a weak and changeable influence on Europe's rain and climate, so these pages told their readers little. An old link to one of them opens the country chooser with a line saying so.",
+      "No number shown before has changed for the countries that remain, on the site or in the downloads. What changes is the colour scale of some maps: the regional maps on Your country, the Forecast maps and the Event replay comparison no longer rescale for each country, month or pair, and the forecast maps and the downloads draw their colours in steps, so the same value can look lighter or darker than before, and the colour bars show different numbers along them.",
+    ],
+  },
+  {
+    date: "2026-11-26",
+    tag: "New data",
+    title: "Seasonal calendars and health studies for the seven new countries",
+    items: [
+      "Côte d'Ivoire, Benin, Togo, Lebanon and Sierra Leone take their planting, harvest and lean season from FEWS NET's seasonal calendars. Gambia and Guinea-Bissau, which FEWS NET does not cover, take theirs from FAO's crop calendars. Sierra Leone's FEWS NET calendar (2013) gives no planting dates, so those come from FAO's 2025 calendar, named as such.",
+      "Peer-reviewed studies are added where one could be verified: cholera in Benin, Togo and Guinea-Bissau, Lassa fever in Sierra Leone, malaria in Gambia. None was found that holds for Lebanon or Côte d'Ivoire.",
+      "The Full analysis now also lists studies of a disease in a country when that disease is not on the country's outbreak record: malaria in Gambia, Rift Valley fever in Uganda, and meningitis in Burundi, Djibouti, Madagascar, Malawi, Mauritania and Zambia.",
+    ],
+  },
+  {
+    date: "2026-11-26",
+    tag: "Fix",
+    title: "Whole-country values corrected for Lebanon and Guinea-Bissau",
+    items: [
+      "For Lebanon and Guinea-Bissau, added on 25 November, some whole-country values were wrong from 25 November until this release. Lebanon's rainfall was about 4% too low. Guinea-Bissau's maximum temperature was 0.1 to 0.8 °C too low, depending on the month, and its heat-stress days in past El Niño seasons were too high against normal by up to 4 days (2023-24 now reads +6 days, not +10).",
+      "The cause: a coastal grid cell that is mostly sea (three for heat in Guinea-Bissau) was counted in the country average but not in its regions. Rain and temperature against normal moved by less than 2 points and 0.05 °C, because value and normal shifted together.",
+      "The regions of both countries were right, and the other five countries added that day are not affected. The site pages and the downloads of both countries are corrected. Three countries added earlier have the same kind of coastal cell with a much smaller effect: Djibouti (maximum temperature by at most 0.07 °C in a monthly mean), Tanzania (maximum temperature by less than 0.003 °C) and the USA (rainfall unchanged to 0.01%). They are corrected with the December update.",
+    ],
+  },
+  {
     date: "2026-11-25",
     tag: "New data",
     title: "Seven new countries: Côte d'Ivoire, Sierra Leone, Benin, Togo, Guinea-Bissau, Gambia and Lebanon",
@@ -23,7 +57,7 @@ window.ENSOSCOPE_UPDATES = [
       "Their outline is drawn from their own regions, so every grid cell used is centred inside the country. The countries added before them still use a coarser outline until it is reviewed.",
       "Regions follow Natural Earth's boundaries, which are older than today's in three of them: Côte d'Ivoire has the 19 regions in use before 2011, Sierra Leone's North West Province is inside Northern, and Lebanon's Akkar and Baalbek-Hermel are inside North Lebanon and Beqaa.",
       "13 of their 61 regions show no forecast: all six regions of Gambia, Beqaa in Lebanon, Kouffo and Mono in Benin, and Gabú and Cacheu in Guinea-Bissau, where most of the land in the forecast grid cells is another country's; and Western Area in Sierra Leone and Bolama in Guinea-Bissau, most of which the forecast grid does not cover. Bolama, the Bijagós islands, has no rainfall cell either. Gambia shows no forecast for the country as a whole either, for the same reason as its regions.",
-      "Planting, harvest and lean season, and the health evidence, are not added yet for these seven countries, and their summaries say so. They follow in a later update.",
+      "Planting, harvest and lean season, and the health evidence, are not added yet for these seven countries, and their summaries say so. They follow in a later update (added on 26 November 2026).",
     ],
   },
   {
@@ -852,6 +886,7 @@ window.ENSOSCOPE_UPDATES = [
     // Mirrors the "New here?" callout: icon + one flowing sentence with the
     // link inline, so the two bands read as siblings rather than two designs.
     teaser.innerHTML =
+      '<p class="sec-k">Updates</p>' +
       '<div class="intro-news">' +
         '<svg class="in-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1565C0" ' +
           'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +

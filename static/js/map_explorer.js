@@ -229,20 +229,6 @@ const GEO_HIERARCHY = {
         { id: "syria",                label: "Syria",         regionmask: "Syria" },
       ],
     },
-    {
-      id: "europe", label: "Europe",
-      center: [15, 52], scale: 700,
-      countries: [
-        { id: "europe_regional",  label: "Regional",    regionmask: null },
-        { id: "spain",            label: "Spain",        regionmask: "Spain" },
-        { id: "france",           label: "France",       regionmask: "France" },
-        { id: "italy",            label: "Italy",        regionmask: "Italy" },
-        { id: "germany",          label: "Germany",      regionmask: "Germany" },
-        { id: "portugal",         label: "Portugal",     regionmask: "Portugal" },
-        { id: "greece",           label: "Greece",       regionmask: "Greece" },
-        { id: "uk",               label: "UK",           regionmask: "United Kingdom" },
-      ],
-    },
   ],
 };
 
@@ -309,6 +295,25 @@ async function _attachGrid(tile) {
 }
 
 
+// Dry months (Isma, 25 Nov 2026): where WS1 serves a dry mask beside a composite ("dry": {lo, hi, data}, 8-bit,
+// one byte per grid cell, as the forecast tiles carry it), its cells get the hatched no-data look the forecast
+// maps use for rain in dry months, and the hover says so instead of a number. The page applies no rule.
+function _tileDry(tile) {
+  if (tile._dry !== undefined) return tile._dry;
+  const f = tile.dry;
+  tile._dry = null;
+  if (f && typeof f.data === "string" && Number.isFinite(f.lo) && Number.isFinite(f.hi)) {
+    const raw = atob(f.data);
+    if (raw.length !== tile.ri.length) console.warn(`dry mask: ${raw.length} bytes against ${tile.ri.length} cells`);
+    else {
+      const b = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+      tile._dry = i => b[i] !== 0 && f.lo + (b[i] - 1) / 254 * (f.hi - f.lo) > 0.5;
+    }
+  }
+  return tile._dry;
+}
+
 // ── Colorbar ─────────────────────────────────────────────────────────────────
 
 function renderColorbar(meta) {
@@ -321,27 +326,11 @@ function renderColorbar(meta) {
   // written before 2026-10-16 still say "UTCI >=32" for what is the 32 to 38 °C
   // band, and the menu and the colour bar must name the same thing.
   const opt = Object.values(VARIABLE_OPTIONS).flat().find(o => o.value === meta.variable);
-  document.getElementById("colorbar-title").textContent = `${opt ? opt.label : label} (${units})`;
-
-  const canvas = document.getElementById("colorbar-bar");
-  const W = canvas.offsetWidth || 180;
-  canvas.width = W;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, W, canvas.height);
-  for (let x = 0; x < W; x++) {
-    const [R, G, B] = interpolateColor(cmap, x / (W - 1));
-    ctx.fillStyle = `rgb(${R},${G},${B})`;
-    ctx.fillRect(x, 0, 1, canvas.height);
-  }
-
-  // True minus sign, and a plus sign on positive values of a two-sided scale.
-  const fmt = n => {
-    const t = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toFixed(1);
-    return (n < 0 ? "\u2212" : (symmetric && n > 0 ? "+" : "")) + t;
-  };
-  document.getElementById("cb-min").textContent = fmt(_vmin);
-  document.getElementById("cb-mid").textContent = fmt(symmetric ? 0 : (_vmin + _vmax) / 2);
-  document.getElementById("cb-max").textContent = fmt(_vmax);
+  // the shared colour bar (ds.js): this product's fixed range from its tile, title and unit above, end caps
+  const color = t => interpolateColor(cmap, t);
+  window.ENSO_DS.colorbar(document.getElementById("colorbar"), symmetric
+    ? { title: opt ? opt.label : label, unit: units, vmax: _vmax, offset: 0, color }
+    : { title: opt ? opt.label : label, unit: units, min: _vmin, max: _vmax, color });
 }
 
 
@@ -387,54 +376,56 @@ let _forecastData = null;   // cached forecast.json
 
 // ── Variable options per hazard type ─────────────────────────────────────────
 
+// the glossary's plain names in the menu (CTO, 26 Nov 2026): the index name without its code in brackets
+const _plainName = k => window.ensoIndexName(k).replace(/\s*\([^)]*\)/g, "");
 const VARIABLE_OPTIONS = {
   // 2026-06-23: simplified to anomaly + absolute only (prob-ratio layers removed);
   // frost days removed (heat-focused).
   // Base names come from index_names.js so this tab and the Replay tab cannot
   // drift apart again; only the ", anomaly/absolute" suffix is local.
   wet: [
-    { value: "rx10day_anomaly",      label: `${window.ensoIndexName("rx10day")}, anomaly vs neutral-season average` },
-    { value: "rx10day_absolute",     label: `${window.ensoIndexName("rx10day")}, absolute mean` },
+    { value: "rx10day_anomaly",      label: `${_plainName("rx10day")}, against neutral seasons` },
+    { value: "rx10day_absolute",     label: `${_plainName("rx10day")}, average` },
   ],
   dry: [
-    { value: "cdd_anomaly",    label: `${window.ensoIndexName("cdd")}, anomaly vs neutral-season average` },
-    { value: "cdd_absolute",   label: `${window.ensoIndexName("cdd")}, absolute mean` },
+    { value: "cdd_anomaly",    label: `${_plainName("cdd")}, against neutral seasons` },
+    { value: "cdd_absolute",   label: `${_plainName("cdd")}, average` },
   ],
   heat: [
-    { value: "wbgt_max_anomaly",    label: "WBGT (heat-stress), anomaly vs neutral-season average" },
-    { value: "wbgt_max_absolute",   label: "WBGT, absolute mean" },
-    { value: "utci_max_anomaly",    label: "UTCI (universal heat-stress), anomaly vs neutral-season average" },
-    { value: "utci_max_absolute",   label: "UTCI, absolute mean" },
-    { value: "tmax_anomaly",        label: `${window.ensoIndexName("tmax")}, anomaly vs neutral-season average` },
-    { value: "tmax_absolute",       label: `${window.ensoIndexName("tmax")}, absolute mean` },
-    { value: "hw_days_anomaly",     label: "Daytime heatwave days, anomaly vs neutral-season average" },
-    { value: "hw_days_absolute",    label: "Daytime heatwave days, absolute" },
-    { value: "hw_nights_anomaly",   label: "Nighttime heatwave days, anomaly vs neutral-season average" },
-    { value: "hw_nights_absolute",  label: "Nighttime heatwave days, absolute" },
-    { value: "hw_compound_anomaly", label: "Compound (day+night) heatwave days, anomaly vs neutral-season average" },
-    { value: "hw_compound_absolute",label: "Compound (day+night) heatwave days, absolute" },
+    { value: "wbgt_max_anomaly",    label: "Heat stress, WBGT daily maximum, against neutral seasons" },
+    { value: "wbgt_max_absolute",   label: "Heat stress, WBGT daily maximum, average" },
+    { value: "utci_max_anomaly",    label: "Heat stress, UTCI daily maximum, against neutral seasons" },
+    { value: "utci_max_absolute",   label: "Heat stress, UTCI daily maximum, average" },
+    { value: "tmax_anomaly",        label: `${_plainName("tmax")}, against neutral seasons` },
+    { value: "tmax_absolute",       label: `${_plainName("tmax")}, average` },
+    { value: "hw_days_anomaly",     label: "Daytime heatwave days, against neutral seasons" },
+    { value: "hw_days_absolute",    label: "Daytime heatwave days, average" },
+    { value: "hw_nights_anomaly",   label: "Nighttime heatwave days, against neutral seasons" },
+    { value: "hw_nights_absolute",  label: "Nighttime heatwave days, average" },
+    { value: "hw_compound_anomaly", label: "Day and night heatwave days, against neutral seasons" },
+    { value: "hw_compound_absolute",label: "Day and night heatwave days, average" },
     // Fixed-temperature health thresholds (Aug 2026). Grouped after the
     // percentile-based layers, and labelled with the actual cut-off so the
     // reader never has to guess what "strong" means. See methodology.html
     // #heat-thresholds for why the absolute counts are ERA5-first.
-    { value: "utci_strong_absolute",      label: "Days with UTCI 32 to 38 °C, absolute" },
-    { value: "utci_strong_anomaly",       label: "Days with UTCI 32 to 38 °C, anomaly vs neutral-season average" },
-    { value: "utci_vstrong_absolute",     label: "Days with UTCI 38 to 46 °C, absolute" },
-    { value: "utci_vstrong_anomaly",      label: "Days with UTCI 38 to 46 °C, anomaly vs neutral-season average" },
-    { value: "utci_extreme_absolute",     label: "Days with UTCI 46 °C and above, absolute" },
-    { value: "utci_extreme_anomaly",      label: "Days with UTCI 46 °C and above, anomaly vs neutral-season average" },
-    { value: "wbgt_strong_absolute",      label: "Days with WBGT 29 to 31 °C, absolute" },
-    { value: "wbgt_strong_anomaly",       label: "Days with WBGT 29 to 31 °C, anomaly vs neutral-season average" },
-    { value: "wbgt_vstrong_absolute",     label: "Days with WBGT 31 to 32 °C, absolute" },
-    { value: "wbgt_vstrong_anomaly",      label: "Days with WBGT 31 to 32 °C, anomaly vs neutral-season average" },
-    { value: "wbgt_extreme_absolute",     label: "Days with WBGT 32 °C and above, absolute" },
-    { value: "wbgt_extreme_anomaly",      label: "Days with WBGT 32 °C and above, anomaly vs neutral-season average" },
-    { value: "night_tropical_absolute",   label: "Nights 20 to 25 °C (tropical), absolute" },
-    { value: "night_tropical_anomaly",    label: "Nights 20 to 25 °C (tropical), anomaly vs neutral-season average" },
-    { value: "night_equatorial_absolute", label: "Nights 25 to 30 °C (equatorial), absolute" },
-    { value: "night_equatorial_anomaly",  label: "Nights 25 to 30 °C (equatorial), anomaly vs neutral-season average" },
-    { value: "night_torrid_absolute",     label: "Nights 30 °C and above (torrid), absolute" },
-    { value: "night_torrid_anomaly",      label: "Nights 30 °C and above (torrid), anomaly vs neutral-season average" },
+    { value: "utci_strong_absolute",      label: "Days with UTCI 32 to 38 °C, average" },
+    { value: "utci_strong_anomaly",       label: "Days with UTCI 32 to 38 °C, against neutral seasons" },
+    { value: "utci_vstrong_absolute",     label: "Days with UTCI 38 to 46 °C, average" },
+    { value: "utci_vstrong_anomaly",      label: "Days with UTCI 38 to 46 °C, against neutral seasons" },
+    { value: "utci_extreme_absolute",     label: "Days with UTCI 46 °C and above, average" },
+    { value: "utci_extreme_anomaly",      label: "Days with UTCI 46 °C and above, against neutral seasons" },
+    { value: "wbgt_strong_absolute",      label: "Days with WBGT 29 to 31 °C, average" },
+    { value: "wbgt_strong_anomaly",       label: "Days with WBGT 29 to 31 °C, against neutral seasons" },
+    { value: "wbgt_vstrong_absolute",     label: "Days with WBGT 31 to 32 °C, average" },
+    { value: "wbgt_vstrong_anomaly",      label: "Days with WBGT 31 to 32 °C, against neutral seasons" },
+    { value: "wbgt_extreme_absolute",     label: "Days with WBGT 32 °C and above, average" },
+    { value: "wbgt_extreme_anomaly",      label: "Days with WBGT 32 °C and above, against neutral seasons" },
+    { value: "night_tropical_absolute",   label: "Nights 20 to 25 °C (tropical), average" },
+    { value: "night_tropical_anomaly",    label: "Nights 20 to 25 °C (tropical), against neutral seasons" },
+    { value: "night_equatorial_absolute", label: "Nights 25 to 30 °C (equatorial), average" },
+    { value: "night_equatorial_anomaly",  label: "Nights 25 to 30 °C (equatorial), against neutral seasons" },
+    { value: "night_torrid_absolute",     label: "Nights 30 °C and above (torrid), average" },
+    { value: "night_torrid_anomaly",      label: "Nights 30 °C and above (torrid), against neutral seasons" },
   ],
   // vector (dengue/malaria suitability) removed 2026-06-23 - teleconnections
   // tab keeps heat + precip metrics only.
@@ -596,6 +587,11 @@ function _renderData() {
   const isProbRatio = _PROB_RATIO_VARS.has(meta.variable || "");
   const probThreshAbs = isProbRatio ? _probThreshold : 0;
 
+  const dry = _tileDry(_currentTile);
+  const hatch = dry ? window.ENSO_HATCH(_ctx) : null;
+  _keyState.dry = !!dry;
+  _renderKey();
+
   // --- Pass 1: colour fill ---
   for (let idx = 0; idx < ri.length; idx++) {
     const r = ri[idx], c = ci[idx];
@@ -635,7 +631,7 @@ function _renderData() {
     _ctx.moveTo(corners[0][0], corners[0][1]);
     for (let k = 1; k < corners.length; k++) _ctx.lineTo(corners[k][0], corners[k][1]);
     _ctx.closePath();
-    _ctx.fillStyle = `rgba(${R},${G},${B},${opacity})`;
+    _ctx.fillStyle = dry && dry(idx) ? hatch : `rgba(${R},${G},${B},${opacity})`;   // dry months: hatched
     _ctx.fill();
   }
 
@@ -749,6 +745,63 @@ function _renderSVG() {
 function _redraw() {
   _renderData();
   _renderSVG();
+  _dsTeleFrame();
+}
+
+/** The design system's frame for the map shown (headline with its one figure, tiles), from the same served tile,
+ *  over the land shown (the world, or the region drilled into), area-weighted by the cosine of latitude. An
+ *  anomaly map: the share where the change is consistent (at least 60% of the events agree on its sign, the rule
+ *  of the map's dots). An absolute map: its median. */
+function _dsTeleFrame() {
+  const DS = window.ENSO_DS, t = _currentTile;
+  if (!DS || !document.documentElement.hasAttribute("data-ds") || !t || !t.v || !t.ri) return;
+  const meta = t.meta || {}, sc = t.scale || 1;
+  const sel = id => { const e = document.getElementById(id); return e && e.selectedOptions[0] ? e.selectedOptions[0].textContent.trim() : ""; };
+  const opt = Object.values(VARIABLE_OPTIONS).flat().find(o => o.value === meta.variable);
+  // the plain name: the menu's label without its code in brackets or its "anomaly vs ..." tail
+  const name = (opt ? opt.label : meta.label || "").replace(/,\s*(against neutral seasons|average)$/, "").trim();
+  const where = _drillLevel >= 1 && _maskFeature ? "the region shown" : "the land shown";
+  const n = meta.n_events, src = (meta.coverage || "").split(" · ")[0];
+  const dry = _tileDry(t);
+  let tot = 0, up = 0, dn = 0, small = 0;
+  const vals = [];
+  for (let k = 0; k < t.ri.length; k++) {
+    const la = t.lats[t.ri[k]], lo = t.lons[t.ci[k]];
+    if (_maskFeature && !_pointInFeature(lo, la, _maskFeature)) continue;
+    if (dry && dry(k)) continue;
+    const v = t.v[k] / sc, wt = Math.cos(la * Math.PI / 180);
+    tot += wt; vals.push([v, wt]);
+    const agree = Array.isArray(t.va) ? t.va[k] >= 60 : true;
+    if (Math.abs(v) < 0.5) small += wt;
+    else if (agree && v > 0) up += wt;
+    else if (agree && v < 0) dn += wt;
+  }
+  if (!tot) return;
+  const pct = x => `${Math.round(100 * x / tot)}%`;
+  const head = o => { DS.headline(document.getElementById("ds-head"), o); const h = document.getElementById("tc-h1"); if (h) h.hidden = true; };
+  const kicker = `Teleconnections · ${src || "past events"}`;
+  const period = sel("ctrl-season");
+  if (meta.symmetric) {
+    head({ h1: true, kicker, text: [`${sel("ctrl-phase")}, ${period}: ${name.toLowerCase()} shifted the same way in most events over `,
+      { b: pct(up + dn) }, ` of ${where}.`],
+      sub: [`Against neutral seasons. Consistent: at least 60% of the ${n != null ? n + " " : ""}events agree on the sign (cells without dots).`] });
+    DS.tiles(document.getElementById("ds-tiles"), [
+      { label: "Consistently above neutral", value: pct(up), what: `share of ${where}`, period, source: src },
+      { label: "Consistently below neutral", value: pct(dn), what: `share of ${where}`, period, source: src },
+      { label: "Little change", value: pct(small), what: `under 0.5 ${meta.units || ""}, share of ${where}`.replace(/\s+,/, ","), period, source: src },
+      n != null && { label: "Events", value: String(n), what: "in the composite", period, source: src },
+    ]);
+  } else {
+    vals.sort((a, b) => a[0] - b[0]);
+    let acc = 0, med = null;
+    for (const [v, wt] of vals) { acc += wt; if (acc >= tot / 2) { med = v; break; } }
+    const f = v => (Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1));
+    head({ h1: true, kicker, text: [`${sel("ctrl-phase")}, ${period}: ${name.toLowerCase()}, `, { b: `${f(med)} ${meta.units || ""}`.trim() },
+      ` at the middle of ${where}.`], sub: ["The median over the cells shown, area-weighted."] });
+    DS.tiles(document.getElementById("ds-tiles"), [
+      n != null && { label: "Events", value: String(n), what: "in the composite", period, source: src },
+    ]);
+  }
 }
 
 
@@ -877,7 +930,9 @@ function _setupTooltip() {
         tooltip.style.display = "block";
         tooltip.style.left = (mx + 14) + "px";
         tooltip.style.top  = (my - 10) + "px";
-        let tip = `${lats[r].toFixed(2)}°, ${lons[c].toFixed(2)}°  →  ${(v[idx]/scale).toFixed(1)} ${meta.units}`;
+        const dryT = _tileDry(_currentTile);
+        let tip = `${lats[r].toFixed(2)}°, ${lons[c].toFixed(2)}°  →  `
+          + (dryT && dryT(idx) ? "dry months: little rain falls then" : `${(v[idx]/scale).toFixed(1)} ${meta.units}`);
         if (_currentTile.va && _currentTile.va[idx] >= 0) {
           tip += `  ·  ${_currentTile.va[idx]}% events agree`;
         }
@@ -963,8 +1018,8 @@ const _MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","No
 // Both forecast models, as on the Forecast page. ?v= is bumped with each build;
 // no-store because the files are small and change monthly.
 const _FC_FILES = [
-  { key: "seas5", name: "SEAS5", file: "data/forecast.json?v=20261125b" },
-  { key: "mf9", name: "Météo-France", file: "data/forecast_mf9.json?v=20261125b" },
+  { key: "seas5", name: "SEAS5", file: "data/forecast.json?v=20261126a" },
+  { key: "mf9", name: "Météo-France", file: "data/forecast_mf9.json?v=20261126a" },
 ];
 const _PANEL_VAR = {
   wet: { variable: "rx10day_anomaly", units: "mm", up: "heavier", down: "lighter" },
@@ -1202,10 +1257,25 @@ window.toggleStippling = function() {
 // and dry-day maps (heat maps do not have that problem).
 function _syncKey() {
   const stippRow = document.getElementById("stipple-toggle-row");
-  const dots = document.getElementById("key-dots");
-  if (dots) dots.hidden = !(stippRow && stippRow.style.display !== "none" && _showStippling);
-  const desert = document.getElementById("key-desert");
-  if (desert) desert.hidden = _currentHazard === "heat";
+  _keyState.dots = !!(stippRow && stippRow.style.display !== "none" && _showStippling);
+  _keyState.desert = _currentHazard !== "heat";
+  _renderKey();
+}
+
+// the key under the map: the design system's one key (ds.js), only the marks this map can show
+const _keyState = { dots: false, dry: false, desert: true };
+function _renderKey() {
+  const el = document.getElementById("map-key");
+  if (!el || !window.ENSO_DS) return;
+  const items = [];
+  if (_keyState.dots) items.push({ glyphHtml: '<svg class="sw-dots" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><g class="sw-dots-mark">'
+    + [[3, 3], [9, 3], [3, 9], [9, 9], [6, 6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5"/>`).join("") + "</g></svg>",
+    label: "Dots mark places where under 60% of past events agreed on the direction of the change." });
+  if (_keyState.dry) items.push({ glyphHtml: '<svg class="sw-dots" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">'
+    + '<rect width="12" height="12" fill="var(--neighbour)"/><path d="M0 12 L12 0 M0 6 L6 0 M6 12 L12 6" stroke="rgba(11,33,56,.35)" stroke-width=".8"/></svg>',
+    label: "Hatched: dry months, little rain falls then." });
+  if (_keyState.desert) items.push({ note: "Over near-rainless places such as the Sahara or Arabian Peninsula, a rainfall change is mostly noise." });
+  el.innerHTML = items.length ? window.ENSO_DS.keyHtml(items) : "";
 }
 
 window.setProbThreshold = function() {

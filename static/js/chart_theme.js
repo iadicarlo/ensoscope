@@ -29,6 +29,31 @@
   d.plugins.tooltip.bodyFont = { size: 13 };
 
   d.scale.grid.color = v("--grid");
+  // the design system's axes (docs/design/design_system_2026-11.md, 2.8): a zero line on every value axis that
+  // crosses zero, the same ink as the axis; a category axis (months) never takes it
+  if (document.documentElement.hasAttribute("data-ds")) {
+    var grid = v("--grid"), zero = v("--axis") || v("--ink");
+    d.scale.grid.color = function (c) {
+      return c && c.scale && c.scale.type === "linear" && c.tick && c.tick.value === 0 ? zero : grid;
+    };
+    // one month label on every category axis: "2026-11" and "November 2026" both read "Nov 2026"
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                "November", "December"];
+    var monthLabel = function (s) {
+      if (typeof s !== "string") return s;
+      var m = /^(\d{4})-(\d{2})$/.exec(s);
+      if (m && +m[2] >= 1 && +m[2] <= 12) return MON[+m[2] - 1] + " " + m[1];
+      m = /^([A-Z][a-z]+) (\d{4})$/.exec(s);
+      if (m && LONG.indexOf(m[1]) >= 0) return MON[LONG.indexOf(m[1])] + " " + m[2];
+      return s;
+    };
+    d.scales.category.ticks.callback = function (v) {
+      var l = this.getLabelForValue(v);
+      return Array.isArray(l) ? l.map(monthLabel) : monthLabel(l);
+    };
+    window.ENSO_CHART_MONTH = monthLabel;
+  }
   d.scale.border.color = v("--axis");
   d.scale.ticks.color = v("--tick");
 

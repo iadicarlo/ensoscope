@@ -1,23 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your country | ENSOscope</title>
   <meta name="description" content="Choose a country, click a region, and see the typical year, this season, the regional forecast and what past El Niño seasons did.">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/region_forecast.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* Country page (18 Nov 2026). Shared components live in style.css; colours are its tokens. One
        accent (--link) for the opened block; the data palette (--wet, --dry, warm, cool) only on the chips. */
     #cp-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: var(--s4) 0 var(--s3); }
-    #cp-title-row h2 { margin: 0; }
+    #cp-page.cp-has-country #cp-title-row { margin-top: 0; }
+    #cp-title-row h1 { margin: 0; }
+    /* once a country is chosen its name is the page title (design system 2.7): the generic head goes, the stamp
+       stays, the chooser folds away and "Change country" sits beside the name */
+    #cp-page.cp-has-country .page-head { display: none; }
+    #cp-title-row .cp-change { font-size: var(--fs-ui); }
+    #cp-page.cp-has-country .cp-skip { display: none; }
+    #cp-title-row + #ds-stamp { margin: 0 0 var(--s3); }
     #cp-where { font-size: var(--fs-ui); color: var(--muted); }
     .cp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s4); align-items: start; }
     @media (max-width: 900px) { .cp-grid { grid-template-columns: 1fr; } }
+    #cp-allregions { min-width: 0; margin-top: var(--s5); }
+    #cp-allregions .rp-outlook { margin-top: 0; }
     /* forecast first (Isma, 25 Nov 2026): on one column the map, then the forecast, then the typical year */
     @media screen and (max-width: 900px) {
       .cp-grid > div:first-child { display: contents; }
-      .cp-grid .fig { order: 1; } #cp-unit { order: 2; } #cp-ty-card { order: 3; }
+      .cp-grid .fig { order: 1; } .cp-grid .cp-ds-sec { order: 2; }
     }
     /* once a country is chosen the list folds to one line and the page starts at the country (25 Nov 2026) */
     #cp-chooser .cp-picked-bar { display: none; margin: 0; font-size: var(--fs-ui); }
@@ -46,17 +57,36 @@
     .cp-gh { margin: 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600;
       padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
     .cp-block { border-bottom: 1px solid var(--hairline); }
+    /* Forecast blocks (Isma, 26 Nov 2026: "still looks a bit messy"): one grid for every row and for the column
+       heads, so the two model values sit in the same two right-aligned columns all the way down */
+    #cp-unit { --mv-w: 8.5rem; --mv-gap: 14px; }
     .cp-block summary { cursor: pointer; list-style: none; padding: 10px 0 10px 4px; display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 14px; align-items: baseline; }
+      grid-template-columns: minmax(0, 1fr) var(--mv-w) var(--mv-w); gap: 2px var(--mv-gap); align-items: baseline; }
+    .cp-colhead { display: grid; grid-template-columns: minmax(0, 1fr) var(--mv-w) var(--mv-w); gap: 0 var(--mv-gap);
+      padding: 0 0 0 4px; margin: var(--s3) 0 -4px; font-size: var(--fs-xs); color: var(--muted); text-align: right; }
     .cp-block summary::-webkit-details-marker { display: none; }
     .cp-block summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
     .cp-block[open] { border-left: 3px solid var(--link); }
     .cp-block[open] summary { padding-left: 10px; }
     .cp-bt { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 8px; }
-    .cp-verdict { grid-column: 1; font-size: 1.02rem; font-weight: 600; color: var(--ink); }
-    .cp-mv { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-    .cp-skn { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
-    .cp-mv i { font-style: normal; color: var(--muted); font-size: 11px; margin-right: 2px; }
+    .cp-verdict { grid-column: 1; font-size: var(--fs-body); font-weight: 600; color: var(--ink); line-height: 1.3; }
+    .cp-tag { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+    .cp-mv { font-size: var(--fs-sm); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.3; }
+    .cp-skn { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; margin-top: 2px; }
+    .cp-why, .cp-skill { display: block; }
+    /* design system sections on this page (ds.js numbers them) */
+    .cp-ds-sec { margin: var(--s6) 0 0; min-width: 0; }
+    .cp-grid .cp-ds-sec { margin: 0; }
+    .cp-ds-sec > h2 { margin: 0 0 var(--s3); }
+    .cp-ds-card { background: var(--page); }
+    /* page-wide tidy (26 Nov 2026): the map card's top level with the forecast card's; the Event replay line in the
+       size of the text around it, not body size */
+    .cp-grid > div > .fig:first-child { margin-top: 0; }
+    .cp-replay { font-size: var(--fs-ui); margin: var(--s2) 0 0; }
+    .cp-mv-na { color: var(--muted); font-size: var(--fs-xs); }
+    .cp-verdict.cp-span { grid-column: 1 / -1; }
+    .cp-verdict.cp-state { font-weight: 400; font-size: var(--fs-ui); color: var(--muted); }
+    .cp-group .cp-block:last-child { border-bottom: 0; }      /* the group heading's rule starts the next group */
     .cp-chip { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px;
       font-size: 10px; color: #fff; flex: none; }
     .cp-chip.wet { background: var(--wet); } .cp-chip.dry { background: var(--dry); }
@@ -82,40 +112,32 @@
     @media print {
       #cp-chooser, .lk-copy, .lk-ok, .cp-hint, .site-footer, body > footer { display: none !important; }
       .cp-grid { grid-template-columns: 1fr; }
-      .cp-grid > div:first-child { break-inside: avoid; }          /* the map and the typical year stay together */
+      /* the map and the typical year are taller than a page together, so they may break between them (26 Nov 2026:
+         keeping them whole pushed both to page 2 and left page 1 empty); each card still prints whole */
       .cp-block, .cp-group { break-inside: avoid; }
       .cp-block summary { padding-left: 0; }
+      /* print (26 Nov 2026): the map no wider than it needs, so it and the typical year fit under the title on
+         page 1 instead of leaving it empty; the model column heads stay with the first group of blocks */
+      #cp-map { max-height: 85mm; width: auto; margin: 0 auto; }
+      .cp-colhead, .cp-gh { break-after: avoid; }
     }
     @media (max-width: 520px) {
       #cp-unit { padding: var(--s3); }
-      .cp-block summary { grid-template-columns: minmax(0, 1fr) auto; }
-      .cp-verdict { grid-column: 1 / -1; }
+      #cp-unit { --mv-w: 5.6rem; --mv-gap: 8px; }
+      .cp-tag { display: block; margin-left: 0; }          /* on a phone the tag sits under the verdict, flush */
       .cp-facts { grid-template-columns: 1fr; gap: 0; } .cp-facts dd { margin-bottom: var(--s1); }
       .cp-facts-t th { width: 55%; }
       .cp-detail { padding-left: 8px; } .cp-models th, .cp-models td { padding: 4px 3px; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="country">
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country" class="active">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
@@ -124,12 +146,18 @@
       <p class="kicker">Your country</p>
       <h1 class="page-title">The El Niño outlook for your country</h1>
       <p class="page-subtitle">What the forecast says for your country over the next six months, beside the season just past and past El Niño seasons.</p>
+      <p id="ds-stamp" hidden></p>
     </div>
     <a class="cp-skip" href="#cp-title-row">Skip the country list</a>
     <div class="card" id="cp-chooser"></div>
     <p class="cp-empty" id="cp-notfound" role="status" hidden></p>
     <div id="cp-body" hidden>
-      <div id="cp-title-row"><h2 id="cp-title"></h2><span id="cp-where"></span></div>
+      <div id="cp-title-row"><h1 id="cp-title" class="page-title"></h1><span id="cp-where"></span></div>
+      <!-- design system: headline, four tiles, downloads, jump chips (ds.js, from the served tables) -->
+      <div id="ds-head" hidden></div>
+      <div id="ds-tiles" hidden></div>
+      <div id="ds-dl" hidden></div>
+      <ul id="ds-chips" hidden></ul>
       <div class="cp-grid">
         <div>
           <figure class="fig">
@@ -138,21 +166,65 @@
               <p class="cp-hint">Click a region for its numbers; click it again for the whole country.</p>
             </div>
           </figure>
-          <div class="card" id="cp-ty-card">
-            <h3>Typical year</h3>
-            <div id="cp-cal"></div>
-          </div>
         </div>
-        <div id="cp-unit"></div>
+        <section class="cp-ds-sec" data-ds-section data-source="SEAS5 · Météo-France"><h2 id="cp-fc-h">Forecast</h2>
+          <div id="cp-unit"></div>
+        </section>
       </div>
+    <!-- All regions: map and table, full width under the two columns (main session, 26 Nov 2026: in the right column a
+         cell wrapped to a dozen lines). Moved from Event replay, 25 Nov 2026: the forecast lives here. Drawn by
+         region_forecast.js; open on a wide screen, closed on a phone, open when a link names it (#cp-allregions). -->
+    <section class="cp-ds-sec" id="cp-allregions" data-ds-section data-source="SEAS5 · Météo-France">
+      <h2>All regions: map and table</h2>
+      <details class="rp-regions rp-outlook" id="rp-outlook" hidden>
+        <summary id="rp-outlook-summary">All regions: map and table</summary>
+        <div class="rp-regions-body">
+          <p class="rp-sub" id="rp-outlook-intro"></p>
+          <details class="rp-fold" id="fold-ol-sent"><summary>Every forecast sentence for this country</summary>
+          <ul class="rp-ol-sent" id="rp-outlook-sent"></ul>
+          </details>
+          <div class="rp-ol-tabs seg" id="rp-outlook-tabs" role="group" aria-label="Index"></div>
+          <div class="rp-ol-mapbox">
+            <div class="rp-ol-mapbar">
+              <div class="rp-zc-ctrl"><label for="rp-ol-sys">Model</label>
+                <select id="rp-ol-sys"><option value="seas5">ECMWF SEAS5</option>
+                  <option value="mf9">Météo-France System 9</option></select></div>
+              <div class="rp-zc-ctrl"><label for="rp-ol-per">Months</label><select id="rp-ol-per"></select></div>
+            </div>
+            <div class="rp-zoomwrap" id="rp-ol-wrap">
+              <canvas id="rp-ol-canvas"></canvas>
+              <svg id="rp-ol-svg" role="img" aria-label="Forecast for the selected country."></svg>
+            </div>
+            <!-- the colour bar: the shared component on its variable's fixed scale (ds.js colorbar) -->
+            <div id="rp-ol-cb" hidden></div>
+            <p class="rp-sub rp-ol-mapnote" id="rp-ol-mapnote"></p>
+          </div>
+          <p class="rp-sub" id="rp-outlook-period"></p>
+          <div class="rp-regions-tablewrap">
+            <table class="rp-regions-table rp-ol-table" id="rp-outlook-table"></table>
+          </div>
+          <div class="key" id="rp-outlook-rngkey" hidden></div>
+        </div>
+      </details>
+    </section>
+    <div id="cp-before-ty"></div>
+    <section class="cp-ds-sec" id="cp-ty-sec" data-ds-section data-source="CHIRPS · FAO · FEWS NET">
+      <h2>Typical year</h2>
+      <div class="card" id="cp-ty-card"><div id="cp-cal"></div></div>
+    </section>
+    <div id="cp-after-ty"></div>
     </div>
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261125b"></script>
-  <script src="static/js/data_base.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
-  <script src="static/js/link_state.js?v=20261125b"></script>
-  <script src="static/js/typical_year.js?v=20261125b"></script>
-  <script src="static/js/country.js?v=20261125b"></script>
+  <script src="static/lib/d3.min.js?v=20261126a"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
+  <script src="static/js/enso_next.js?v=20261126a"></script>
+  <script src="static/js/link_state.js?v=20261126a"></script>
+  <script src="static/js/typical_year.js?v=20261126a"></script>
+  <script src="static/js/ramps.js?v=20261126a"></script>
+  <script src="static/js/region_forecast.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/country.js?v=20261126a"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,45 +7,37 @@
   <meta name="description" content="Explore the ENSO hindcast archive (1993-2026): past forecasts and observed phases by month and year.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/hindcast_explorer.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
-  <script src="static/lib/chart.umd.min.js?v=20261125b"></script>
-  <script src="static/js/chart_theme.js?v=20261125b"></script>
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
+  <script src="static/lib/chart.umd.min.js?v=20261126a"></script>
+  <script src="static/js/chart_theme.js?v=20261126a"></script>
   <style>
     /* Hindcasts page layout. Shared components live in style.css. */
     .hx-plot { position: relative; height: 280px; }
     .hx-yunit { display: block; font-size: var(--fs-xs); color: var(--muted); margin: var(--s2) 0 2px; }
     @media (max-width: 600px) { .hx-plot { height: 240px; } .controls .field, .controls select { width: 100%; } }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="hindcast_explorer">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts" class="active">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
     <div class="page-head" style="padding-top:0">
-      <p class="kicker">Hindcasts</p>
-      <h1 class="page-title">Hindcasts</h1>
+      <h1 class="page-title" id="hx-h1">Hindcasts</h1>
+      <!-- the frame (design system): headline with its number, four tiles, from hindcast_skill.json -->
+      <div id="ds-head" hidden></div>
       <p class="page-subtitle">What the models forecast for the Niño index in past years, run by run, against what was observed.</p>
+      <p id="ds-stamp" hidden></p>
+      <div id="ds-tiles" hidden></div>
+      <ul id="ds-chips" hidden></ul>
     </div>
 
     <div class="card">
@@ -53,9 +45,9 @@
         <span class="ctrl-label">Forecast systems</span>
         <div id="enso-hx-selector-body">Loading centres…</div>
       </div>
-      <div class="controls" style="margin-top:var(--s4)">
+      <div class="controls ds-controls" style="margin-top:var(--s4)" role="group" aria-label="Which past forecast">
         <div class="field">
-          <label for="enso-hx-year">Hindcast year</label>
+          <label for="enso-hx-year">Year of the past forecast</label>
           <select id="enso-hx-year" class="ctrl-select"></select>
         </div>
         <div class="field">
@@ -72,7 +64,7 @@
       </div>
     </div>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France">
       <h2>Chance of each class by lead</h2>
       <figure class="fig" style="margin-top:0">
         <div class="card">
@@ -93,13 +85,13 @@
           <div class="panel-head" id="enso-hx-head" style="margin-top:var(--s4)"><span class="panel-title" id="enso-hx-chart-title">ENSO probability by lead</span></div>
           <span class="hx-yunit">Chance (% of runs)</span>
           <div class="hx-plot"><canvas id="enso-hx-chart" role="img" aria-label="Chance of the selected class by lead, one line per forecast system"></canvas></div>
-          <div class="key" id="enso-hx-key"></div>
+          <div id="enso-hx-key"></div>
         </div>
         <figcaption><b>Fig. 1. Chance of each class by lead, for one past start.</b></figcaption>
       </figure>
     </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France">
       <h2>Runs from each model</h2>
       <p class="prose">
         Every run for the selected (year, start month), per model. Each thin line is one
@@ -120,20 +112,21 @@
           <div class="panel-head" id="hxp-head" style="margin-top:var(--s4)"><span class="panel-title" id="hxp-chart-title">Runs from each model</span></div>
           <span class="hx-yunit" id="hxp-unit"></span>
           <div class="hx-plot"><canvas id="hxp-chart" role="img" aria-label="Every run of each model for the selected start, with the median of each model's runs"></canvas></div>
-          <div class="key" id="hxp-key"></div>
+          <div id="hxp-key"></div>
           <div class="threshold-legend" id="hxp-phase-legend" hidden></div>
         </div>
         <figcaption><b>Fig. 2. Runs from each model, for one past start.</b> Each thin line is one run; the thick
-          line is the median of the runs; the dotted black line is the observed value. The observed index is the
+          line is the median of the runs. The index is the
           relative one, each box minus the concurrent 20°S to 20°N tropical mean (SST standardized to a fixed
           1980-2014 baseline; Niño-3 precipitation shown as anomaly in mm/day).</figcaption>
       </figure>
     </section>
   </main>
 
-  <script src="static/js/data_base.js?v=20261125b"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
 
-  <script src="static/js/app.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/js/app.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

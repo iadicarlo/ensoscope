@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,13 +10,13 @@
   <meta property="og:title" content="ENSOscope: El Niño / La Niña forecasts for humanitarian action">
   <meta property="og:description" content="Operational El Niño / La Niña forecasts and teleconnection impact maps, turning seasonal forecasts into regional signals for humanitarian anticipatory action.">
   <meta property="og:url" content="https://iadicarlo.org/ensoscope/">
-  <meta property="og:image" content="https://iadicarlo.org/ensoscope/og_card.png?v=20261125b">
+  <meta property="og:image" content="https://iadicarlo.org/ensoscope/og_card.png?v=20261126a">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ENSOscope: El Niño / La Niña forecasts for humanitarian action">
   <meta name="twitter:description" content="Seasonal El Niño / La Niña forecasts and teleconnection impact maps for humanitarian anticipatory action.">
-  <meta name="twitter:image" content="https://iadicarlo.org/ensoscope/og_card.png?v=20261125b">
+  <meta name="twitter:image" content="https://iadicarlo.org/ensoscope/og_card.png?v=20261126a">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <script type="application/ld+json">
@@ -36,18 +36,22 @@
     "license": "https://creativecommons.org/licenses/by/4.0/"
   }
   </script>
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
-  <script src="static/lib/chart.umd.min.js?v=20261125b"></script>
-  <script src="static/js/chart_theme.js?v=20261125b"></script>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
+  <script src="static/lib/chart.umd.min.js?v=20261126a"></script>
+  <script src="static/js/chart_theme.js?v=20261126a"></script>
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
     /* Forecast page layout. Shared components live in style.css; colours, type
        and radii come from its tokens. */
     .page-head { padding-top: 0; }
     /* The latest dated change (written by updates.js) as one update line */
-    #whats-new-teaser { margin: 0 0 var(--s5); max-width: none; }
-    .intro-news { font-size: var(--fs-ui); color: var(--ink); padding: var(--s2) 0; border-bottom: var(--hair); }
+    #whats-new-teaser { margin: var(--s6) 0 0; max-width: none; }
+    .page-guide { margin: var(--s2) 0 0; font-size: var(--fs-ui); color: var(--muted); }
+    .home-country { padding: 0 0 var(--s3); margin: 0 0 var(--s5); }   /* between the headline's rule and the forecast's, no rule of its own */
+    .home-country .sec-k { margin-bottom: var(--s1); }
+    .intro-news { font-size: var(--fs-ui); color: var(--ink); padding: var(--s2) 0; }   /* the notes' rule follows */
     .intro-news .in-icon { display: none; }
     .intro-news p { margin: 0; }
     .in-lead { font-weight: 600; }
@@ -82,33 +86,31 @@
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle active" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" class="active" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
-    <div class="page-head">
-      <p class="kicker">Forecast</p>
+    <!-- the page head IS the forecast (design system 2.7, once per page): app.js replaces the fallback title with
+         the forecast sentence and its share of runs, read from the forecast files -->
+    <div class="page-head" id="outlook-banner">
       <h1 class="page-title">ENSO forecast</h1>
-      <p class="page-subtitle">Whether El Niño or La Niña is expected over the next six months, and how strong.</p>
+    </div>
+    <p id="ds-stamp" hidden></p>
+    <p class="page-guide">New here? <a href="guide.html">Read the quick guide</a>: it walks you through the platform step by step, with a real worked example.</p>
+    <!-- the four tiles (design system): every number from enso_now.json and the forecast files -->
+    <div id="ds-tiles" hidden></div>
+
+    <!-- Your country (Isma, 26 Nov 2026): one slim line, the search alone, before the forecast; the full list of
+         countries is on Your country -->
+    <div class="home-country" id="home-chooser">
+      <p class="sec-k">Your country</p>
+      <div id="home-chooser-box"></div>
     </div>
 
-    <!-- Plain-language outlook headline, written by app.js from the live forecast -->
-    <div id="outlook-banner" style="display:none"></div>
+    <!-- jump chips to the numbered sections, made from the sections themselves (ds.js) -->
+    <ul id="ds-chips" hidden></ul>
 
     <!-- Legacy single-select kept hidden as a fallback; JS hides its card. -->
     <div class="card" style="display:none">
@@ -118,7 +120,7 @@
       </select>
     </div>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France">
       <h2>Chance of each class by lead</h2>
       <figure class="fig" style="margin-top:0">
         <div class="card">
@@ -134,22 +136,11 @@
           <div class="meta-bar page-meta" id="forecast-meta">Loading metadata…</div></figcaption>
       </figure>
       <div class="fig" id="fc-table1-wrap"></div>
+      <!-- What tends to come next: the past record, from data/enso_next.json; nothing when it is not served -->
+      <div class="enso-next" id="enso-next" data-enso-next hidden></div>
     </section>
 
-    <!-- Your country (18 Nov 2026): the way in for a team that knows its country, not the ENSO index -->
-    <div class="card" id="home-chooser">
-      <p class="home-chooser-intro">What the El Niño means for your country: the typical year, this season, the regional
-        forecast and past El Niño seasons, region by region.</p>
-      <div id="home-chooser-box"></div>
-    </div>
-
-    <p class="callout"><b>New here?</b> Read the quick guide before exploring, it walks you through the platform in plain language, step by step, with a real worked example. <a href="guide.html">Open the guide &rarr;</a></p>
-
-    <!-- Latest dated change, rendered from static/js/updates.js (single source) -->
-    <div id="whats-new-teaser" style="display:none"></div>
-
-
-    <section class="section" id="forecast-latest-card">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France" id="forecast-latest-card">
       <h2>Chance of each class by month</h2>
       <p class="prose">Latest forecast issue on file: <strong id="forecast-latest-vintage">Loading…</strong>.
         Ensemble plumes are shown for the latest issue only; previous issue months are folded into the Hindcasts tab.</p>
@@ -172,7 +163,7 @@
           <div class="panel-head" style="margin-top:var(--s4)"><span class="panel-title" id="forecast-latest-chart-title">Chance of extreme El Niño</span></div>
           <span class="fc-yunit">Chance (% of runs)</span>
           <div class="fc-plot"><canvas id="forecast-latest-chart" role="img" aria-label="Chance of the selected class by month, one line per forecast system"></canvas></div>
-          <div class="key" id="fc-plume-key"></div>
+          <div id="fc-plume-key"></div>
           <div class="threshold-legend" id="fc-phase-legend" hidden></div>
           <div id="forecast-latest-spread-card" style="display:none">
             <h3>Ensemble spread statistics</h3>
@@ -184,7 +175,7 @@
       </figure>
     </section>
 
-    <section class="section" id="forecast-members-card">
+    <section class="section" data-ds-section data-source="SEAS5 · Météo-France" id="forecast-members-card">
       <h2>Runs from each forecast model</h2>
       <p class="prose">Every run of each forecast model. Thin lines = runs;
         thick line = the median of that model's runs. The model selection follows the same checkbox
@@ -202,13 +193,13 @@
           </div>
           <span class="fc-yunit" id="fc-members-unit"></span>
           <div class="fc-plot"><canvas id="fc-members-chart" role="img" aria-label="Every run of each forecast model, with the median of each model's runs"></canvas></div>
-          <div class="key" id="fc-members-key"></div>
+          <div id="fc-members-key"></div>
         </div>
         <figcaption><b>Fig. 3. Runs from each forecast model.</b> <span id="fc-members-caption"></span></figcaption>
       </figure>
     </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="CHIRPS · ERA5 · EM-DAT">
       <h2>What past and current ENSO events do in your country</h2>
       <div class="feature">
         <div class="prose">
@@ -216,7 +207,6 @@
         <ul>
           <li>Floods, droughts, heat waves and disease outbreaks recorded at the time, on the same timeline</li>
           <li>Maps down to provinces and regions</li>
-          <li>Downloads for each country: a One-page summary for field teams and a Full analysis for analysts (PDF and Excel)</li>
         </ul>
           <p style="display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)">
             <a class="btn-primary" href="event_replay.html">Open event replay</a>
@@ -224,27 +214,27 @@
           </p>
         </div>
         <a class="shot" href="event_replay.html?event=extreme_el_nino_199705&amp;country=kenya" aria-label="Open the Kenya 1997-98 El Niño replay">
-          <img src="static/media/event_replay_preview.jpg?v=20261125b" width="880" height="556" loading="lazy"
+          <img src="static/media/event_replay_preview.jpg?v=20261126a" width="880" height="556" loading="lazy"
              alt="Event replay for Kenya in the 1997-98 El Niño: the Pacific sea surface temperature rising through 1997, and below it Kenya's rainfall with a flood recorded in September 1997.">
         </a>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="ENSOscope">
       <h2>From forecast to action</h2>
       <p class="prose">When a major El Niño or La Niña is in the forecast, here is how to turn the signal into preparation, in four steps.</p>
       <ol class="steps" style="margin-top:var(--s4)">
         <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-89 -22)"><path class="tc-ico" d="M105 56 l9 -10 7 5 15 -17"/><path class="tc-ico" d="M103 58 h36"/></g></svg><b>See what's coming</b><p>How strong an El Niño or La Niña is likely, and how many months ahead.</p>
           <a href="#forecast-container">The probability bars above</a></li>
-        <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-605 -25)"><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/></g></svg><b>Find your region's risk</b><p>Where the event shifts rainfall, drought and heat, and what past events actually did in your country.</p>
-          <a href="map_explorer.html">Open Teleconnections</a><a href="event_replay.html">Replay a past event</a></li>
-        <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-667 -24)"><path class="tc-ico" d="M684 53 a15 15 0 0 1 30 0"/><path class="tc-ico" d="M699 53 L709 41"/><circle class="tc-head" cx="699" cy="53" r="2.6"/></g></svg><b>Weigh the confidence</b><p>How reliable the forecast is at that lead and season, verified against the record.</p>
-          <a href="hindcast_skill.html">Open Skill</a></li>
+        <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-605 -25)"><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/></g></svg><b>Open your country</b><p>The forecast for your country region by region, what past events actually did there, and the downloads for your teams.</p>
+          <a href="country.html">Open Your country</a><a href="event_replay.html">Replay a past event</a></li>
+        <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-667 -24)"><path class="tc-ico" d="M684 53 a15 15 0 0 1 30 0"/><path class="tc-ico" d="M699 53 L709 41"/><circle class="tc-head" cx="699" cy="53" r="2.6"/></g></svg><b>Weigh the confidence</b><p>How reliable the forecast is at that lead and season, verified against the record, and where El Niño usually shifts rain and heat.</p>
+          <a href="hindcast_skill.html">Open Skill</a><a href="map_explorer.html">Open Teleconnections</a></li>
         <li><svg class="step-ico" viewBox="0 0 64 48" aria-hidden="true"><rect class="tc-zone" width="64" height="48" rx="6"/><g transform="translate(-868 -26)"><path class="tc-ico" d="M900 30 l-12 24 h9 l-3 16 13 -26 h-9 l4 -14 z"/></g></svg><b>Act on the lead time</b><p>Pre-position supplies, brief teams and trigger anticipatory-action plans months ahead.</p></li>
       </ol>
     </section>
 
-    <section class="section">
+    <section class="section" data-ds-section data-source="Methodology">
       <h2>How this forecast is made</h2>
       <div class="prose">
         <p>The probability bars above show the <strong>raw share of the runs</strong>
@@ -262,20 +252,26 @@
       </div>
     </section>
 
+    <!-- The latest dated change (written by updates.js), at the bottom, just above the notes (26 Nov 2026) -->
+    <div id="whats-new-teaser" style="display:none"></div>
+
     <section class="notes">
       <h2 class="h3">Notes</h2>
       <ol><li id="fn1">The bias and amplitude correction of each run, its formula and the rainfall test for extreme El Niño are on the <a href="methodology.html">Methodology</a> page. <a href="#fnref1" aria-label="Back to the text">&uarr;</a></li></ol>
     </section>
   </main>
 
-  <script src="static/js/data_base.js?v=20261125b"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
 
-  <script src="static/js/app.js?v=20261125b"></script>
-  <script src="static/js/updates.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
-  <script src="static/js/country.js?v=20261125b"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/app.js?v=20261126a"></script>
+  <script src="static/js/updates.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
+  <script src="static/js/enso_next.js?v=20261126a"></script>
+  <script src="static/js/country.js?v=20261126a"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      if (window.ENSO_DS) window.ENSO_DS.sections(document.querySelector("main"), document.getElementById("ds-chips"));
       const box = document.getElementById("home-chooser-box");
       if (box && window.ENSO_COUNTRY) window.ENSO_COUNTRY.mountChooser(box, { compact: true })
         .catch(e => { document.getElementById("home-chooser").hidden = true; console.warn("country chooser", e); });

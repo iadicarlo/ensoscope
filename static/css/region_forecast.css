@@ -1,0 +1,82 @@
+/* region_forecast.css - the regional forecast block (map, table with its range column, sentences) and the map
+   pieces it shares with Event replay's zoom maps (outlines, colour bars, map menus, folds). Loaded by Your country,
+   where the block lives since 25 Nov 2026, and by Event replay; moved here from Event replay's own styles so there
+   is one copy. */
+details.rp-fold { margin: var(--s2) 0 var(--s3); border-top: 1px solid var(--hairline); }
+details.rp-fold > summary { cursor: pointer; padding: 8px 0; color: var(--link); font-size: var(--fs-ui); }
+details.rp-fold > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.rp-zc-ctrl select { max-width: 280px; }
+/* Ticks sit at the value they name, not spread evenly. */
+.rp-cb-ticks { position: relative; height: 1.3em; font-size: var(--fs-xs); color: var(--tick);
+  margin-top: 2px; font-variant-numeric: tabular-nums; }
+.rp-cb-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.rp-zc-ctrl { display: flex; flex-direction: column; gap: var(--s1); }
+.rp-zoomwrap { position: relative; height: 250px; background: var(--neighbour); overflow: hidden; }
+/* Neighbours thin, the selected country heavy: the data is clipped to it. */
+.rp-zc { fill: none; stroke: var(--ink); stroke-opacity: .4; stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.rp-zc-sel { stroke: var(--ink); stroke-opacity: 1; stroke-width: 1.5px; }
+/* Admin-1 divisions: enough to find a table row on the map, not enough to compete. */
+.rp-zr { fill: transparent; stroke: var(--ink); stroke-opacity: .55; stroke-width: .6px; stroke-dasharray: 2 1.6;
+  vector-effect: non-scaling-stroke; cursor: pointer; }
+.rp-zr:hover { stroke-opacity: 1; stroke-width: 1.4px; }
+.rp-zr-on { stroke: var(--ink); stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
+/* Sub-national tables and the regional forecast block */
+.rp-regions { margin: var(--s5) 0 0; border-top: 1px solid var(--ink); }
+.rp-regions > summary { cursor: pointer; padding: var(--s3) 0; font-weight: 600; font-size: var(--fs-h3);
+  color: var(--ink); list-style: revert; min-height: 40px; }
+.rp-regions-body { padding: 0 0 var(--s3); }
+#rp-regions-note, #rp-outlook-intro { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; margin: 0 0 var(--s3); max-width: none; }
+.rp-regions-tablewrap { overflow-x: auto; }   /* every region in view, no scroll box cutting a row (26 Nov 2026) */
+.rp-regions-table { border-collapse: collapse; width: 100%; font-size: var(--fs-ui); line-height: var(--lh-tight);
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+.rp-regions-table th { position: sticky; top: 0; z-index: 1; background: var(--page); text-align: right;
+  padding: 7px var(--s3); border-bottom: 1px solid var(--rule); font-weight: 600; color: var(--ink); white-space: nowrap; vertical-align: bottom; }
+.rp-regions-table th:first-child { text-align: left; padding-left: 0; }
+.rp-regions-table td { padding: 6px var(--s3); text-align: right; white-space: nowrap; }
+.rp-regions-table tr + tr td { border-top: var(--hair); }
+.rp-regions-table td:first-child { text-align: left; padding-left: 0; }
+.rp-ol-table th, .rp-ol-table td { text-align: left !important; vertical-align: top; white-space: normal; }
+.rp-ol-table td { min-width: 7.5rem; }
+.rp-ol-table td.na { color: var(--muted); }
+/* Direction tints, light, with the words in the cell carrying the meaning */
+.rp-ol-table td.wet  { background: color-mix(in srgb, var(--wet) 12%, var(--page)); }
+.rp-ol-table td.dry  { background: color-mix(in srgb, var(--dry) 12%, var(--page)); }
+.rp-ol-table td.hot  { background: color-mix(in srgb, var(--hot, var(--en-strong)) 10%, var(--page)); }   /* hotter, not a class (2.1) */
+.rp-ol-table td.cool { background: color-mix(in srgb, var(--cold, var(--ln-strong)) 10%, var(--page)); }
+.rp-ol-tabs { margin: var(--s3) 0; }
+.rp-ol-sent { margin: 0 0 var(--s3) 1.2em; padding: 0; font-size: var(--fs-ui); line-height: 1.5; max-width: none; }
+.rp-ol-mapbox { max-width: 540px; margin: var(--s3) 0 var(--s4); }
+#rp-ol-canvas { position: absolute; inset: 0; width: 100%; height: 250px; }
+#rp-ol-svg { display: block; width: 100%; height: 250px; position: relative; }
+.rp-ol-mapbar { display: flex; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s2); }
+/* The period names are long ("Nov 2026 to Jan 2027 (next 3 months)"): these two
+   selects take the width their text needs, up to the bar, and wrap below it. */
+.rp-ol-mapbar .rp-zc-ctrl { min-width: 0; max-width: 100%; }
+.rp-ol-mapbar .rp-zc-ctrl select { max-width: 100%; }
+.rp-ol-mapnote { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; margin: var(--s2) 0 0; }
+/* Range column, as in Fig 1 d of the paper */
+/* The range column keeps its 170 px scale whole and the same right padding as the
+   other cells, so the scale's end label never meets the card edge. */
+.rp-ol-table .rp-ol-rng { min-width: 0; width: auto; padding-right: var(--s3); }
+.rp-ol-axis, .rp-ol-range { min-width: 170px; }
+.rp-ol-table th.rp-ol-rng { vertical-align: bottom; }
+.rp-ol-axis text { font-size: 12px; fill: var(--tick); font-variant-numeric: tabular-nums; }
+.rp-ol-axis line { stroke: var(--axis); stroke-width: 1; }
+.rp-ol-range { display: block; }
+.rp-ol-range .ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* the select look of the map menus (Event replay keeps the same look for its own menus) */
+.rp-zc-ctrl label { font-size: var(--fs-sm); color: var(--muted); }
+.rp-zc-ctrl select {
+  font: inherit; font-size: var(--fs-ui); color: var(--ink);
+  background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235F6B76' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--rule); border-radius: var(--r-ctl);
+  padding: 8px 32px 8px 10px; min-height: 40px;
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+}
+.rp-zc-ctrl select:hover { border-color: var(--ink); }
+.rp-panel-cb { width: 300px; max-width: 100%; }
+.rp-cb-cap { font-size: var(--fs-sm); color: var(--ink); margin-bottom: 2px; }
+.rp-panel-cb canvas { width: 100%; height: 10px; display: block; }
+@media (max-width: 600px) { .rp-zc-ctrl, .rp-zc-ctrl select { width: 100%; max-width: none; } }
+@media print { details.rp-fold > summary { display: none; } }

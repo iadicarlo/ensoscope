@@ -2,9 +2,13 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23366523.svg)](https://doi.org/10.5281/zenodo.23366523)
 
-ENSOscope shows what El Niño and La Niña are likely to do next, and what they have done before, for 96 countries most exposed to them. It is built for humanitarian teams who need to plan ahead.
+ENSOscope shows what El Niño and La Niña are likely to do next, and what they have done before, for the countries most exposed to them. It is built for humanitarian teams who need to plan ahead.
 
 Website: https://iadicarlo.org/ensoscope/
+
+## How the site is organised
+
+The menu has six entries: Forecast (the ENSO forecast and the forecast maps), Your country (the single place for a country's forecast, its regions and its downloads), Past events (the event replay), Evidence (teleconnections, hindcasts and skill), the Guide, and About (methodology, what's new, contact). Every page opens with one sentence giving its main result and number, then the key numbers in four boxes. Where the two forecast models differ, the site shows their range and names each model's value; it never averages them. Every map keeps one fixed colour scale per variable on every page; rain runs from 25 to 175% of normal.
 
 ## What is here
 

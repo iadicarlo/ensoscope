@@ -1,0 +1,139 @@
+/* ds.css - the ENSOscope design system's components (docs/design/design_system_2026-11.md).
+   Scoped to :root[data-ds] (the html element, so scripts reading tokens see them): the prototype pages (Forecast, Your country) until Isma approves the rollout, so the
+   other pages keep today's look. Tokens first (only those that differ from style.css), then the components. A page
+   carries no component CSS of its own. */
+
+/* ── tokens: one colour per thing (section 2.1); the class, rain and skill colours stay those of style.css ─────── */
+:root[data-ds] {
+  --hot:        #C51B7D;   /* hotter, heat (was --warm = strong El Niño) */
+  --cold:       #4D9221;   /* cooler (was --cool = strong La Niña) */
+  --warm:       var(--hot);
+  --cool:       var(--cold);
+  --seas5:      #444444;   /* ECMWF SEAS5: circle, solid line */
+  --seas5-text: #444444;
+  --seas5-dash: none;
+  --mf9:        #A89A7A;   /* Météo-France System 9: square, dashed line */
+  --mf9-text:   #6E6248;   /* the same hue dark enough for text (6.0:1 on white) */
+  --mf9-dash:   6 4;
+  --observed:   var(--ink);
+  --link-ds:    var(--ink);  /* links in ink, underlined: blue is La Niña's (section 2.5, item 4) */
+  --fs-tile:    28px;
+  --fs-head:    24px;
+}
+/* links in the page body only (the header keeps its own light links); :where keeps this weaker than any component */
+:where(:root[data-ds] main) a { color: var(--link-ds); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── updated stamp ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.ds-stamp { margin: var(--s2) 0 0; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ds-stamp b { font-weight: 600; color: var(--ink); }
+
+/* ── headline: one sentence with the key number, a smaller line under it ───────────────────────────────────────── */
+.ds-head { margin: var(--s5) 0 var(--s4); border-top: 1px solid var(--ink); padding-top: var(--s3); }
+.ds-head .ds-k { margin: 0 0 var(--s1); }
+.ds-head-page { margin-top: var(--s4); border-top: 0; padding-top: 0; }   /* the page title: no rule above it */
+.ds-head-t { margin: 0; font-size: var(--fs-head); line-height: 1.3; font-weight: 400; color: var(--ink); }   /* the range alone is bold */
+.ds-head-t b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ds-head-s { margin: var(--s2) 0 0; font-size: var(--fs-ui); color: var(--muted); line-height: 1.5; }
+
+/* ── tiles: label, big number with unit, context, date and source ──────────────────────────────────────────────── */
+.ds-tiles { display: grid; align-items: stretch; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin: 0 0 var(--s5); }
+.ds-tile { background: var(--card); border: var(--hair); border-radius: var(--r-card); padding: var(--s3) var(--s4);
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-tile-l { font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ds-tile-v { font-size: var(--fs-tile); font-weight: 600; line-height: 1.15; color: var(--ink);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ds-tile-v small { font-size: var(--fs-ui); font-weight: 400; color: var(--muted); margin-left: 4px; }
+.ds-tile-v .ds-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px;
+  vertical-align: 2px; }
+/* two models: one bold figure (their range), then one small regular line naming each model with its value */
+.ds-tile-m, .ds-head-m { font-size: var(--fs-sm); font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ds-head-m { margin: var(--s1) 0 0; }
+.ds-tile-w { font-size: var(--fs-ui); font-weight: 600; }   /* "The two models disagree": words, not a range */
+.ds-tile-c { font-size: var(--fs-sm); color: var(--ink); line-height: 1.4; }
+.ds-tile-s { font-size: var(--fs-xs); color: var(--muted); padding-top: var(--s1); margin-top: auto; }   /* one row, one height: the muted line at the bottom */
+@media (max-width: 900px) { .ds-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  :root[data-ds] { --fs-tile: 21px; --fs-head: 20px; }
+  .ds-tiles { gap: var(--s2); }
+  .ds-tile { padding: var(--s2) var(--s3); }
+}
+@media (max-width: 330px) { .ds-tiles { grid-template-columns: 1fr; } }
+
+/* ── jump chips and numbered section heads ─────────────────────────────────────────────────────────────────────── */
+.ds-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s5); padding: 0; list-style: none; }
+.ds-chips a { display: inline-flex; gap: 6px; align-items: baseline; font-size: var(--fs-sm); color: var(--ink);
+  text-decoration: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; background: var(--page); }
+.ds-chips a:hover { border-color: var(--ink); }
+.ds-chips b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+section[data-ds-section] > h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s3); }
+.ds-num { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+.ds-src { margin-left: auto; font-size: var(--fs-xs); font-weight: 400; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); }
+.ds-lede { margin: 0 0 var(--s3); font-size: var(--fs-ui); color: var(--muted); }
+
+/* ── figures (section 2.8): every figure, map, chart card and table on the LEFT edge of the text column and the
+   full column wide (a map or table narrower than the column stays left, never centred); title above, then the
+   plot, then its key or colour bar, then the caption with its source, all on that same left edge ─────────────── */
+:root[data-ds] .fig, :root[data-ds] .fig > .card { margin-left: 0; margin-right: auto; text-align: left; }
+:root[data-ds] .fig > figcaption { text-align: left; }
+
+/* ── the one key: classes, series, swatches; a box under the plot, left edge ────────────────────────────────── */
+.ds-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s4); font-size: var(--fs-sm);
+  color: var(--ink); background: var(--key); border-radius: var(--r-key); padding: var(--s2) var(--s3);
+  margin: var(--s3) 0 0; }
+.ds-key span { display: inline-flex; align-items: center; gap: 6px; }
+.ds-key .ds-sw { width: 12px; height: 12px; border-radius: 2px; flex: none; display: inline-block; }
+.ds-key .ds-glyph { flex: none; }
+.ds-key .ds-key-note { color: var(--muted); }
+
+/* ── the one colour bar: 300 x 10, title and unit above, ticks below, end caps for the fixed scale ──────────── */
+.ds-cb { margin: var(--s3) 0 0; max-width: 100%; }
+.ds-cb-t { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--ink); }
+.ds-cb-t span { color: var(--muted); }
+.ds-cb-bar { display: flex; align-items: center; width: calc(300px + 16px); max-width: 100%; }
+.ds-cb-bar canvas { width: 300px; max-width: calc(100% - 16px); height: 10px; display: block; }
+.ds-cb-cap { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; flex: none; }
+.ds-cb-lo { border-right: 8px solid; }
+.ds-cb-hi { border-left: 8px solid; }
+.ds-cb-gap { width: 8px; flex: none; }          /* an end without a cap keeps the bar in the same place */
+.ds-cb-ticks { position: relative; height: 1.4em; width: 300px; max-width: calc(100% - 16px); margin-left: 8px;
+  font-size: var(--fs-xs); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ds-cb-ticks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+.ds-cb-ticks.ds-cb-stepped { height: 2.8em; }   /* the near-normal line under the edge labels */
+.ds-cb-ticks span.ds-cb-near { top: calc(1.4em + 2px); color: var(--muted); }
+
+/* ── month label: one format, the issue month marked the same way everywhere ───────────────────────────────────── */
+.ds-month { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-month.ds-issued { font-weight: 600; }
+.ds-month.ds-issued::after { content: " issued"; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); }
+
+/* ── CSV link, no-forecast note, download bar ──────────────────────────────────────────────────────────────────── */
+.ds-csv { font-size: var(--fs-xs); color: var(--muted); margin-left: var(--s2); white-space: nowrap; }
+.ds-note { font-size: var(--fs-ui); color: var(--muted); margin: var(--s2) 0; }
+.ds-dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); margin: 0 0 var(--s5);
+  padding: var(--s2) var(--s3); border: var(--hair); border-radius: var(--r-key); font-size: var(--fs-ui); }
+.ds-dl .ds-k { margin: 0; }
+.ds-dl a { white-space: nowrap; }
+
+@media print {
+  .ds-chips { display: none; }
+  .ds-tile { break-inside: avoid; }
+}
+
+/* the guide line under the Forecast page's headline and stamp: the same gap as every block above the tiles */
+:root[data-ds] main > .page-guide { margin: var(--s2) 0 var(--s4); }
+
+/* a data page's frame: once its headline is drawn, the page's generic subtitle goes (the headline says what the
+   page shows, with its number) */
+:root[data-ds] .page-head:has(> .ds-head:not([hidden])) > .page-subtitle { display: none; }
+
+/* ── the one control bar: the page's choices after its headline and tiles, plain labels above each control ──── */
+.ds-controls { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: flex-end; margin: 0 0 var(--s5); }
+.ds-controls label { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); margin: 0 0 4px;
+  text-transform: none; letter-spacing: 0; }
+
+/* one vertical rhythm on every page (CTO, 26 Nov 2026): the page head adds no padding of its own (main's top
+   padding is the only gap under the strip) and the block after the tiles starts one tile gap below them */
+:root[data-ds] main > .page-head { padding-top: 0; padding-bottom: 0; }
+:root[data-ds] main > .page-head + * { margin-top: 0; }
+:root[data-ds] main > .page-head + .section { padding-top: 0; }

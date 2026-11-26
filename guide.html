@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +7,8 @@
   <meta name="description" content="A short guide to using ENSOscope: how to read the ENSO forecast, the teleconnection impact maps, and the skill, and how to turn the signal into anticipatory action.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/guide.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* Guide page layout. Colours, type and radii come from the tokens in style.css. */
     .page-head { padding-top: 0; }
@@ -21,7 +22,7 @@
     .guide-steps a { font-weight: 600; }
     .example { max-width: none; }
     .example .guide-steps { border-top: 0; max-width: none; }
-    .legend-key { margin-top: var(--s3); }
+    #guide-map-key { margin-top: var(--s3); }
     .legend-sw { width: 22px; height: 12px; flex: 0 0 auto; display: inline-block; border: var(--hair); }
     .legend-sw + .legend-sw { margin-left: -4px; }
     .glossary { max-width: var(--measure); border-top: 1px solid var(--ink); }
@@ -30,7 +31,7 @@
     .glossary dd { margin: var(--s1) 0 0; color: var(--ink); }
     /* Schematics: ink lines on light zones, as in Fig 1 of the paper */
     .tc-chain svg { display: block; width: 100%; height: auto; }
-    .tc-chain .narrow { display: none; max-width: 300px; margin: 0 auto; }
+    .tc-chain .narrow { display: none; max-width: 300px; margin: 0; }   /* left edge, as every figure (design system 2.8) */
     .tc-zone  { fill: var(--zone); }
     .tc-ico   { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .tc-ico-2 { fill: none; stroke: var(--other); stroke-width: 1.5; stroke-linecap: round; }
@@ -41,6 +42,7 @@
     .fig + .prose, .fig + .key { margin-top: var(--s5); }
     .shot { display: block; border: var(--hair); border-radius: var(--r-card); overflow: hidden; max-width: 48rem; }
     .shot img { display: block; width: 100%; height: auto; }
+    .shot + figcaption { max-width: 48rem; }   /* the caption as wide as its image (design system 2.8) */
     @media (max-width: 600px) {
       .tc-chain .wide { display: none; }
       .tc-chain .narrow { display: block; }
@@ -51,52 +53,40 @@
       .tc-zone, .legend-sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="guide">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
     <div class="page-head">
-      <p class="kicker">Guide</p>
       <h1 class="page-title">Guide: how to use ENSOscope</h1>
       <p class="page-subtitle">How to use ENSOscope, from what it shows to what to do with it, with no background needed.</p>
+      <p id="ds-stamp" hidden></p>
+      <ul id="ds-chips" hidden></ul>
     </div>
 
     <!-- Overview schematic -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>ENSOscope in one picture</h2>
       <figure class="fig tc-chain" style="margin-top:0">
         <div>
-          <svg class="wide" viewBox="0 0 1016 152" role="img" aria-label="How ENSOscope works: 1 the forecast, 2 teleconnections, 3 what past events did in your region, 4 act on the lead time."><defs><marker id="g-ov-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M105 56 l9 -10 7 5 15 -17"/><path class="tc-ico" d="M103 58 h36"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The forecast</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">how strong,</tspan><tspan x="121" y="127">months ahead</tspan></text><rect class="tc-zone" x="264" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="379" cy="44" r="13"/><path class="tc-ico" d="M366 44 h26 M379 31 v26"/><path class="tc-ico" d="M379 31 q -9 13 0 26 M379 31 q 9 13 0 26"/><text class="tc-title" text-anchor="middle" x="379" y="92">2 · Teleconnections</text><text class="tc-sub" text-anchor="middle"><tspan x="379" y="111">where it shifts</tspan><tspan x="379" y="127">rain and heat far away</tspan></text><rect class="tc-zone" x="522" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="637" y="92">3 · Your region</text><text class="tc-sub" text-anchor="middle"><tspan x="637" y="111">what past events</tspan><tspan x="637" y="127">did there</tspan></text><rect class="tc-zone" x="780" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M900 30 l-12 24 h9 l-3 16 13 -26 h-9 l4 -14 z"/><text class="tc-title" text-anchor="middle" x="895" y="92">4 · Act</text><text class="tc-sub" text-anchor="middle"><tspan x="895" y="111">prepare before</tspan><tspan x="895" y="127">the season</tspan></text><path class="tc-arrow" d="M242 76 H258" marker-end="url(#g-ov-w)"/><path class="tc-arrow" d="M500 76 H516" marker-end="url(#g-ov-w)"/><path class="tc-arrow" d="M758 76 H774" marker-end="url(#g-ov-w)"/></svg>
-          <svg class="narrow" viewBox="0 0 300 580" aria-hidden="true"><defs><marker id="g-ov-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><g transform="translate(29 -10)"><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M105 56 l9 -10 7 5 15 -17"/><path class="tc-ico" d="M103 58 h36"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The forecast</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">how strong,</tspan><tspan x="121" y="127">months ahead</tspan></text></g><g transform="translate(-229 140)"><rect class="tc-zone" x="264" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="379" cy="44" r="13"/><path class="tc-ico" d="M366 44 h26 M379 31 v26"/><path class="tc-ico" d="M379 31 q -9 13 0 26 M379 31 q 9 13 0 26"/><text class="tc-title" text-anchor="middle" x="379" y="92">2 · Teleconnections</text><text class="tc-sub" text-anchor="middle"><tspan x="379" y="111">where it shifts</tspan><tspan x="379" y="127">rain and heat far away</tspan></text></g><g transform="translate(-487 290)"><rect class="tc-zone" x="522" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="637" y="92">3 · Your region</text><text class="tc-sub" text-anchor="middle"><tspan x="637" y="111">what past events</tspan><tspan x="637" y="127">did there</tspan></text></g><g transform="translate(-745 440)"><rect class="tc-zone" x="780" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M900 30 l-12 24 h9 l-3 16 13 -26 h-9 l4 -14 z"/><text class="tc-title" text-anchor="middle" x="895" y="92">4 · Act</text><text class="tc-sub" text-anchor="middle"><tspan x="895" y="111">prepare before</tspan><tspan x="895" y="127">the season</tspan></text></g><path class="tc-arrow" d="M150 130 V151" marker-end="url(#g-ov-n)"/><path class="tc-arrow" d="M150 280 V301" marker-end="url(#g-ov-n)"/><path class="tc-arrow" d="M150 430 V451" marker-end="url(#g-ov-n)"/></svg>
+          <svg class="wide" viewBox="0 0 1016 152" role="img" aria-label="How ENSOscope works: 1 the forecast, 2 your country, the forecast where you work, 3 what past events did in your country, 4 act on the lead time."><defs><marker id="g-ov-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M105 56 l9 -10 7 5 15 -17"/><path class="tc-ico" d="M103 58 h36"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The forecast</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">how strong,</tspan><tspan x="121" y="127">months ahead</tspan></text><rect class="tc-zone" x="264" y="14" width="230" height="124" rx="8"/><g transform="translate(-258 0)"><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/></g><text class="tc-title" text-anchor="middle" x="379" y="92">2 · Your country</text><text class="tc-sub" text-anchor="middle"><tspan x="379" y="111">the forecast where</tspan><tspan x="379" y="127">you work</tspan></text><rect class="tc-zone" x="522" y="14" width="230" height="124" rx="8"/><g transform="translate(258 0)"><circle class="tc-ico" cx="379" cy="44" r="13"/><path class="tc-ico" d="M366 44 h26 M379 31 v26"/><path class="tc-ico" d="M379 31 q -9 13 0 26 M379 31 q 9 13 0 26"/></g><text class="tc-title" text-anchor="middle" x="637" y="92">3 · Past events</text><text class="tc-sub" text-anchor="middle"><tspan x="637" y="111">what they did</tspan><tspan x="637" y="127">in your country</tspan></text><rect class="tc-zone" x="780" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M900 30 l-12 24 h9 l-3 16 13 -26 h-9 l4 -14 z"/><text class="tc-title" text-anchor="middle" x="895" y="92">4 · Act</text><text class="tc-sub" text-anchor="middle"><tspan x="895" y="111">prepare before</tspan><tspan x="895" y="127">the season</tspan></text><path class="tc-arrow" d="M242 76 H258" marker-end="url(#g-ov-w)"/><path class="tc-arrow" d="M500 76 H516" marker-end="url(#g-ov-w)"/><path class="tc-arrow" d="M758 76 H774" marker-end="url(#g-ov-w)"/></svg>
+          <svg class="narrow" viewBox="0 0 300 580" aria-hidden="true"><defs><marker id="g-ov-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><g transform="translate(29 -10)"><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M105 56 l9 -10 7 5 15 -17"/><path class="tc-ico" d="M103 58 h36"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The forecast</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">how strong,</tspan><tspan x="121" y="127">months ahead</tspan></text></g><g transform="translate(-229 140)"><rect class="tc-zone" x="264" y="14" width="230" height="124" rx="8"/><g transform="translate(-258 0)"><path class="tc-ico" d="M637 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="637" cy="44" r="4.6"/></g><text class="tc-title" text-anchor="middle" x="379" y="92">2 · Your country</text><text class="tc-sub" text-anchor="middle"><tspan x="379" y="111">the forecast where</tspan><tspan x="379" y="127">you work</tspan></text></g><g transform="translate(-487 290)"><rect class="tc-zone" x="522" y="14" width="230" height="124" rx="8"/><g transform="translate(258 0)"><circle class="tc-ico" cx="379" cy="44" r="13"/><path class="tc-ico" d="M366 44 h26 M379 31 v26"/><path class="tc-ico" d="M379 31 q -9 13 0 26 M379 31 q 9 13 0 26"/></g><text class="tc-title" text-anchor="middle" x="637" y="92">3 · Past events</text><text class="tc-sub" text-anchor="middle"><tspan x="637" y="111">what they did</tspan><tspan x="637" y="127">in your country</tspan></text></g><g transform="translate(-745 440)"><rect class="tc-zone" x="780" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M900 30 l-12 24 h9 l-3 16 13 -26 h-9 l4 -14 z"/><text class="tc-title" text-anchor="middle" x="895" y="92">4 · Act</text><text class="tc-sub" text-anchor="middle"><tspan x="895" y="111">prepare before</tspan><tspan x="895" y="127">the season</tspan></text></g><path class="tc-arrow" d="M150 130 V151" marker-end="url(#g-ov-n)"/><path class="tc-arrow" d="M150 280 V301" marker-end="url(#g-ov-n)"/><path class="tc-arrow" d="M150 430 V451" marker-end="url(#g-ov-n)"/></svg>
         </div>
-        <figcaption><b>Fig. 1. ENSOscope in one picture.</b> The platform follows one chain: forecast the ENSO state, map where it shifts rainfall and heat, see what past events did in your country, and act on the lead time.</figcaption>
+        <figcaption><b>Fig. 1. ENSOscope in one picture.</b> The platform follows one chain: the ENSO forecast, then the forecast for your country region by region, then what past events did there, and action on the lead time. Teleconnections and Skill, under Evidence, show what the forecast rests on.</figcaption>
       </figure>
     </section>
 
     <!-- Four steps -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>Using it in five steps</h2>
       <ol class="guide-steps">
         <li>
@@ -105,19 +95,19 @@
           <a href="index.html">Open the Forecast</a>
         </li>
         <li>
-          <h3>Find your region's risk</h3>
-          <p>Map where the event shifts rainfall, drought and heat, and drill down to your country.</p>
-          <a href="map_explorer.html">Open Teleconnections</a>
+          <h3>Open your country</h3>
+          <p>Choose your country: the forecast for the next six months, indicator by indicator and region by region, the season just past, what past El Niño seasons did there, and the downloads (the One-page summary and the Full analysis).</p>
+          <a href="country.html">Open Your country</a>
         </li>
         <li>
           <h3>See what past events did</h3>
-          <p>Replay a past El Niño or La Niña month by month for your country, with the floods, droughts, heat waves and outbreaks recorded at the time, and download the One-page summary or the Full analysis.</p>
-          <a href="event_replay.html">Open Event replay</a>
+          <p>Replay a past El Niño or La Niña month by month for your country, with the floods, droughts, heat waves and outbreaks recorded at the time. Your country links straight to it.</p>
+          <a href="event_replay.html">Open Past events</a>
         </li>
         <li>
-          <h3>Weigh the confidence</h3>
-          <p>See how reliable the forecast is at that lead and season, verified against the observed record.</p>
-          <a href="hindcast_skill.html">Open Skill</a>
+          <h3>Check the evidence</h3>
+          <p>Under Evidence in the menu: Teleconnections maps where El Niño and La Niña usually shift rain, drought and heat; Skill shows how reliable the forecast has been at that lead and season, checked against the observed record.</p>
+          <a href="map_explorer.html">Open Teleconnections</a> · <a href="hindcast_skill.html">Open Skill</a>
         </li>
         <li>
           <h3>Act on the lead time</h3>
@@ -127,22 +117,22 @@
     </section>
 
     <!-- Concrete persona walkthrough -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>The steps, made real: an example, a health team in Kenya</h2>
       <div class="card example">
       <p class="prose">Imagine you are a health team in Kenya and you hear a strong El Niño is forecast. Here is exactly what to do, in about five minutes, and why each step matters.</p>
       <ol class="guide-steps">
         <li>
           <h3>Start with the forecast</h3>
-          <p>Open the <a href="index.html">Forecast</a> tab. The top line tells you in plain words what is coming, for example a strong El Niño strengthening over the next few months, and the bars show how sure the models are. <strong>Why it matters:</strong> a big event is likely, so it is worth preparing now.</p>
+          <p>Open the <a href="index.html">Forecast</a>. The top line tells you in plain words what is coming, for example a strong El Niño strengthening over the next few months, and the bars show how sure the models are. <strong>Why it matters:</strong> a big event is likely, so it is worth preparing now.</p>
         </li>
         <li>
           <h3>Find Kenya on the map</h3>
-          <p>Open <a href="map_explorer.html">Teleconnections</a>, drag the globe to East Africa, and click Kenya to zoom in. Leave the "Source" on its default, that simply means the map is built from real, observed rainfall records.</p>
+          <p>Open <a href="map_explorer.html">Teleconnections</a> (under Evidence in the menu), drag the globe to East Africa, and click Kenya to zoom in. Leave the "Source" on its default, that simply means the map is built from real, observed rainfall records.</p>
         </li>
         <li>
           <h3>Check the rain</h3>
-          <p>Keep <em>Wet</em> selected and choose the season that matters to you, <em>SON</em> (the short rains, September to November). Teal means wetter than usual, brown means drier. <strong>For you:</strong> in a strong El Niño the Kenyan short rains usually turn wetter, which raises the risk of flooding and the disease risk that can follow it.</p>
+          <p>Keep <em>Wet</em> selected and choose the season that matters to you, <em>September to November</em> (the short rains). Teal means wetter than usual, brown means drier. <strong>For you:</strong> in a strong El Niño the Kenyan short rains usually turn wetter, which raises the risk of flooding and the disease risk that can follow it.</p>
         </li>
         <li>
           <h3>Double-check it against the climate model</h3>
@@ -161,18 +151,21 @@
           <p>The maps show what an El Niño usually does. Now see what one actually did: open <a href="event_replay.html?event=extreme_el_nino_199705&amp;country=kenya">Event replay for Kenya in the 1997-98 El Niño</a>. Kenya's rainfall climbs far above normal through the short rains of late 1997. The timeline underneath shows a flood on the coast in September 1997 and, under <em>Disease</em>, cholera through 1997 and Rift Valley fever from December 1997, each linked to its source. Move the month slider to follow the season, and compare it with the 2023-24 El Niño side by side. <strong>Why it matters:</strong> a real event shows when the rain came and what followed, which an average cannot.</p>
           <figure class="fig" style="margin-top:var(--s3)">
             <a class="shot" href="event_replay.html?event=extreme_el_nino_199705&amp;country=kenya" aria-label="Open the Kenya 1997-98 El Niño replay">
-              <img src="static/media/event_replay_preview.jpg?v=20261125b" width="880" height="556" loading="lazy" alt="Event replay for Kenya in the 1997-98 El Niño.">
+              <img src="static/media/event_replay_preview.jpg?v=20261126a" width="880" height="556" loading="lazy" alt="Event replay for Kenya in the 1997-98 El Niño.">
             </a>
             <figcaption><b>Fig. 2. Event replay for Kenya in the 1997-98 El Niño.</b> The Pacific sea surface temperature rising through 1997, and below it Kenya's rainfall with a flood recorded in September 1997.</figcaption>
           </figure>
         </li>
         <li>
-          <h3>Take the downloads</h3>
-          <p>On the same page, download Kenya's <strong>One-page summary</strong> (PDF or Excel), for hospital and field teams: the coming months in plain words, the forecast of rain, dry days, maximum temperature and heat-stress days region by region, and maps. The <strong>Full analysis</strong> (PDF or Excel), for analysts, adds the charts, the forecast's skill and what the published research says about El Niño and disease. Both are ready to share with colleagues who will never open the site.</p>
+          <h3>Open Kenya on Your country</h3>
+          <p>Open <a href="country.html?country=kenya">Your country for Kenya</a>. The forecast comes first: one block per
+            indicator, the verdict on its line and the two models' values beside it; open a block for its detail, or
+            <em>All regions: map and table</em> under it for every region at once. Then take the downloads: Kenya's
+            <strong>One-page summary</strong> (PDF or Excel), for hospital and field teams: the coming months in plain words, the forecast of rain, dry days, maximum temperature and heat-stress days region by region, and maps. The <strong>Full analysis</strong> (PDF or Excel), for analysts, adds the charts, the forecast's skill and what the published research says about El Niño and disease. Both are ready to share with colleagues who will never open the site.</p>
         </li>
         <li>
           <h3>Ask: can I trust it?</h3>
-          <p>Open the <a href="hindcast_skill.html">Skill</a> tab. The grid grades how well the model predicted ENSO in the past: the colours run from pale lavender (no skill) to deep purple, and darker, closer to 1.0, means more reliable. If your lead time sits in the reliable part, you can act with confidence.</p>
+          <p>Open <a href="hindcast_skill.html">Skill</a> (under Evidence in the menu). The grid grades how well the model predicted ENSO in the past: the colours run from pale lavender (no skill) to deep purple, and darker, closer to 1.0, means more reliable. If your lead time sits in the reliable part, you can act with confidence.</p>
         </li>
         <li>
           <h3>Act on the lead time</h3>
@@ -186,12 +179,13 @@
     </section>
 
     <!-- Event replay, a main part of the site -->
-    <section class="section" id="replay" style="scroll-margin-top:80px">
+    <section class="section" id="replay" style="scroll-margin-top:80px" data-ds-section>
       <h2>Replaying a past event</h2>
       <div class="prose">
         <p>
           The teleconnection maps answer <em>what does an El Niño usually do</em>. The
-          <a href="event_replay.html">Event replay</a> page answers a different question, and often
+          <a href="event_replay.html">Event replay</a> page (Past events in the menu, and one click from Your
+          country) answers a different question, and often
           the more useful one before a season: <em>what did one particular El Niño actually do
           here, month by month</em>.
         </p>
@@ -240,7 +234,8 @@
           region, the number a planner writes down.
         </p>
         <p>
-          <strong>Downloads.</strong> Next to the country, the <em>One-page summary</em> (for hospital
+          <strong>Downloads and the forecast.</strong> They live on <a href="country.html">Your country</a>, and
+          Event replay links there for the chosen country. The <em>One-page summary</em> (for hospital
           and field teams, PDF and Excel, in English and the country's working language) gives the
           outlook and the forecast region by region on one page; the <em>Full analysis</em> (for
           analysts, PDF and Excel) adds maps of the country, charts, and what peer-reviewed research
@@ -254,6 +249,7 @@
           straight to it: the <em>Copy link</em> button beside the country copies it. These are the names a link
           uses; a name or value the page does not offer is ignored, never guessed.
         </p>
+        <div class="table-wrap">
         <table class="data">
           <thead><tr><th>Name</th><th>Page</th><th>What it sets</th><th>Example</th></tr></thead>
           <tbody>
@@ -270,6 +266,7 @@
             <tr><td><code>model</code></td><td>Forecast maps</td><td>the model, or both</td><td><code>__multi</code>, <code>seas5</code></td></tr>
           </tbody>
         </table>
+        </div>
         <p class="source">A link does not carry the heat-stress and warm-night band buttons, the regional forecast's model
           and months menus, or which folds are open; the page opens them as it always does.</p>
         <p class="source">
@@ -283,7 +280,7 @@
     </section>
 
     <!-- Reading the forecast -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>Reading the forecast</h2>
       <div class="prose">
         <p>
@@ -298,17 +295,17 @@
     </section>
 
     <!-- Two kinds of models -->
-    <section class="section" id="two-models" style="scroll-margin-top:80px">
+    <section class="section" id="two-models" style="scroll-margin-top:80px" data-ds-section>
       <h2>Two kinds of models, two different jobs</h2>
       <p class="prose">It is easy to mix these up, so here is the difference in plain terms.</p>
       <div class="prose">
-        <p><strong>Forecast models: SEAS5 (ECMWF) and Météo-France System 9.</strong> Their job is to predict what ENSO will most likely do over the next one to six months, and how confident to be. That is the <a href="index.html">Forecast</a> tab: what is coming, and how likely.</p>
+        <p><strong>Forecast models: SEAS5 (ECMWF) and Météo-France System 9.</strong> Their job is to predict what ENSO will most likely do over the next one to six months, and how confident to be. That is the <a href="index.html">Forecast</a> page: what is coming, and how likely.</p>
         <p><strong>Climate model: CESM2, run 50 times over 1850 to 2100.</strong> We use 1850 to 2014 as the "historical" period of the model. CESM2 does a different job, and it is not a forecast. It turns the too few observed events into hundreds of simulated ones we can choose from. For each ENSO phase, intensity and season we can see the typical impact pattern across the indices, compare it to the observed events, and check with statistics how robust that pattern really is when the real record has too few events. That is the "check against a model" step on <a href="map_explorer.html">Teleconnections</a>.</p>
       </div>
     </section>
 
     <!-- Reading the teleconnection maps -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>Reading the teleconnection maps</h2>
       <figure class="fig tc-chain" style="margin-top:0">
         <div>
@@ -326,11 +323,7 @@
         </p>
         <!-- Samples of the maps' own continuous anomaly ramps (static/js/ramps.js): rain and
              heat, each from its near-white middle (little change) to its strong end. -->
-        <div class="key legend-key">
-          <span class="k"><span class="legend-sw" data-ramp="rain_cont 0.5 1" title="rain"></span><span class="legend-sw" data-ramp="temp_cont 0.5 0" title="heat"></span> wetter or cooler than usual</span>
-          <span class="k"><span class="legend-sw" data-ramp="rain_cont 0.5 0" title="rain"></span><span class="legend-sw" data-ramp="temp_cont 0.5 1" title="heat"></span> drier or hotter than usual</span>
-          <span class="k"><span class="legend-sw" data-ramp="rain_cont 0.45 0.55" title="rain"></span><span class="legend-sw" data-ramp="temp_cont 0.45 0.55" title="heat"></span> little change</span>
-        </div>
+        <div id="guide-map-key"></div>   <!-- the shared key (ds.js), drawn below -->
         <p style="margin-top:var(--s3)">
           "Anomaly" is the difference from the neutral-season average (it isolates the El Niño / La Niña effect);
           "absolute" is the raw value during that phase. The neutral-season average is the mean of past neutral
@@ -350,7 +343,7 @@
     </section>
 
     <!-- Reading the skill -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>Reading the skill (how much to trust it)</h2>
       <figure class="fig tc-chain" style="margin-top:0">
         <div>
@@ -372,7 +365,7 @@
     </section>
 
     <!-- Glossary -->
-    <section class="section">
+    <section class="section" data-ds-section>
       <h2>The words you'll see, in plain English</h2>
       <p class="prose">Every technical term on the platform, explained in one line. You do not need any of these to use the tool.</p>
       <dl class="glossary">
@@ -417,14 +410,18 @@
     </section>
   </main>
 
-  <script src="static/js/ramps.js?v=20261125b"></script>
+  <script src="static/js/ramps.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
   <script>
-    // The map key samples the same ramps the Teleconnections maps draw.
-    document.querySelectorAll("[data-ramp]").forEach(function (el) {
-      var p = el.dataset.ramp.split(" ");
-      el.style.background = window.ENSO_RAMP_CSS(p[0], parseFloat(p[1]), parseFloat(p[2]));
-    });
+    // The map key samples the same ramps the Teleconnections maps draw, in the design system's one key (ds.js)
+    (function () {
+      var sw = function (r, a, b) { return '<span class="legend-sw" style="background:' + window.ENSO_RAMP_CSS(r, a, b) + '"></span>'; };
+      document.getElementById("guide-map-key").innerHTML = window.ENSO_DS.keyHtml([
+        { glyphHtml: sw("rain_cont", 0.5, 1) + sw("temp_cont", 0.5, 0), label: "wetter or cooler than usual" },
+        { glyphHtml: sw("rain_cont", 0.5, 0) + sw("temp_cont", 0.5, 1), label: "drier or hotter than usual" },
+        { glyphHtml: sw("rain_cont", 0.45, 0.55) + sw("temp_cont", 0.45, 0.55), label: "little change" }]);
+    })();
   </script>
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

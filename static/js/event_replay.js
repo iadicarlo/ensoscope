@@ -240,6 +240,43 @@ function _hoverLine(context) {
     `<span class="rp-hover-i"><i style="background:${esc((c && c.borderColor) || "currentColor")}"></i>${esc(t)}</span>`).join("");
 }
 
+/** Hatched bands behind a mm chart in the unit's dry calendar months (served "dry_months"), under the lines. */
+function _dryBandPlugin(dry, windowStart) {
+  const m0 = parseInt(String(windowStart).slice(5, 7), 10) - 1;
+  return {
+    id: "rpDryBands",
+    beforeDatasetsDraw(chart) {
+      const x = chart.scales.x, A = chart.chartArea, n = chart.data.labels.length;
+      if (!A || n < 2 || !(m0 >= 0)) return;
+      const step = x.getPixelForTick(1) - x.getPixelForTick(0);
+      const c = chart.ctx;
+      c.save();
+      c.fillStyle = window.ENSO_HATCH(c);
+      for (let i = 0; i < n; i++) {
+        if (!dry[(m0 + i) % 12]) continue;
+        const cx = x.getPixelForTick(i);
+        const l = Math.max(A.left, cx - step / 2), r = Math.min(A.right, cx + step / 2);
+        c.fillRect(l, A.top, r - l, A.bottom - A.top);
+      }
+      c.restore();
+    },
+  };
+}
+
+/** The key line under a mm chart, shown only while it hatches dry months. */
+function _dryKey(canvasId, on) {
+  const cv = document.getElementById(canvasId), panel = cv && cv.closest(".rp-panel");
+  if (!panel) return;
+  let k = panel.querySelector(":scope > .rp-dry-key");
+  if (!k && on) {
+    k = document.createElement("p");
+    k.className = "rp-dry-key";
+    k.textContent = "Hatched: dry months, little rain falls then.";
+    panel.appendChild(k);                          // under the chart, so the two panels of a row stay level
+  }
+  if (k) k.hidden = !on;
+}
+
 function _lineChart(canvasId, key, labels, main, others, opts) {
   _destroy(key);
   const ctx = document.getElementById(canvasId);
@@ -413,6 +450,7 @@ function _lineChart(canvasId, key, labels, main, others, opts) {
         x: { title: { display: false },
              ticks: { autoSkip: false, maxRotation: 0, minRotation: 0,
                       callback: function (v, i) {
+                        if (document.documentElement.hasAttribute("data-ds")) return _dsMonthTick(labels, i, this.width);
                         const step = _tickStep(labels.length, this.width);
                         const l = labels[i];
                         const isJan = Array.isArray(l) && l[1];
@@ -520,6 +558,40 @@ function _forecastsForWindow(sel, nMonths) {
 // Loaded per country in the background (_fcLoad); render() reads the cache and
 // draws nothing until it is there, so the page never waits on it.
 const RPFC = { index: undefined, country: null, docs: {}, cmp: null, key: "pr_total" };
+
+// The regional forecast for every region (map, table, sentences) moved to Your country with its code, in
+// region_forecast.js (one entry, two depths, 25 Nov 2026). This page keeps the forecast lines on its charts and
+// reads the shared helpers from there: one copy, called through these names.
+function _b64(s) {
+  return window.ENSO_RFC.b64(s);
+}
+function _niceMax(v) {
+  return window.ENSO_RFC.niceMax(v);
+}
+function _niceStep(v) {
+  return window.ENSO_RFC.niceStep(v);
+}
+function _fmtV(v) {
+  return window.ENSO_RFC.fmtV(v);
+}
+function _rampColor(name, t) {
+  return window.ENSO_RFC.rampColor(name, t);
+}
+function _fillCell(...a) {
+  return window.ENSO_RFC.fillCell(...a);
+}
+function _paintColorbar(...a) {
+  return window.ENSO_RFC.paintColorbar(...a);
+}
+function _olSeason(p, y) {
+  return window.ENSO_RFC.olSeason(p, y, RPFC.index.init);
+}
+function _recordText(...a) {
+  return window.ENSO_RFC.recordText(...a);
+}
+function _notCovered(n, t) {
+  return window.ENSO_RFC.notCovered(n, t);
+}
 const RP_FC_KEYS = ["pr_total", "rx10day", "cdd", "dry_days", "tmax", "utci_strong_days",
   "utci_vstrong_days", "utci_extreme_days", "night_tropical", "night_equatorial", "night_torrid",
   "heat_days"];   // heat_days: only for the range column of its table
@@ -534,7 +606,7 @@ async function _fcLoad(id) {
   }
   RPFC.country = null; RPFC.docs = {}; RPFC.cmp = null;
   const idx = RPFC.index;
-  if (!idx || !(idx.countries || []).includes(id)) { _renderOutlook(); return; }
+  if (!idx || !(idx.countries || []).includes(id)) return;
   const docs = {};
   const have = idx.indices || RP_FC_KEYS;          // UTCI arrives later than rain and temperature
   await Promise.all(RP_FC_KEYS.filter(k => have.includes(k)).map(k => _getJSON(`data/replay/forecast/${id}/${k}.json`)
@@ -565,19 +637,7 @@ function _fcMonth(row, F, b, key) {
            year: past ? row[past === "hi" ? F.obs_hi_year : F.obs_lo_year] : null };
 }
 
-// The season of a record year for a forecast period (obs_hi_year / obs_lo_year are in the forecast
-// year's frame): "1997" for one month, "1997-98" when the period crosses a year end.
-function _olSeason(p, y) {
-  if (y === null || y === undefined || !p) return "";
-  const y0 = +p.months[0].slice(0, 4), y1 = +p.months[p.months.length - 1].slice(0, 4);
-  const init = +RPFC.index.init.slice(0, 4), a = y + (y0 - init), b = y + (y1 - init);
-  return a === b ? `${a}` : `${a}-${String(b).slice(2)}`;
-}
 
-// The record wording, one source for the map hover and the chart tooltip.
-function _recordText(side, value, season) {
-  return `${side === "hi" ? "above" : "below"} the record since 1982 (${value}${season ? ", " + season : ""})`;
-}
 
 // A chart tooltip value: a forecast median clipped to the record names the record, never a bare number.
 function _fcTooltipLabel(name, v, unit, past) {
@@ -627,7 +687,7 @@ function _indexForecasts(sel, nMonths, seriesKey) {
       const b = base[parseInt(p.months[0].slice(5), 10) - 1];
       if (b === null || b === undefined) continue;
       // rain past the record since 1982 is drawn to the record, never past it (the table and the hover
-      // name it): the same rule as the range column (_olRanges); the clipped median is flagged
+      // name it): the same rule as the range column (region_forecast.js ranges); the clipped median is flagged
       const m = _fcMonth(row, F, b, key);
       mean[i] = m.mean; lo[i] = m.lo; hi[i] = m.hi;
       if (m.past) past[i] = { side: m.past, season: _olSeason(p, m.year) };
@@ -639,334 +699,19 @@ function _indexForecasts(sel, nMonths, seriesKey) {
   return out;
 }
 
-/** The comparison the country pack prints, from comparison.json (built with the
- *  pack's own functions, so the page and the pack cannot disagree). Shown with
- *  the developing event only: it is about the coming months. */
-function _renderOutlook() {
-  const box = document.getElementById("rp-outlook");
-  if (!box) return;
-  const c = RPFC.cmp;
-  const evSel = document.getElementById("rp-event");
-  const sel = RP.events && evSel && RP.events.events.find(e => e.id === evSel.value);
-  if (!c || !sel || !sel.is_current || RPFC.country !== (RP.country && RP.country.id)) {
-    box.hidden = true;
-    return;
-  }
-  const keys = Object.keys(c.tables);
-  if (!keys.includes(RPFC.key)) RPFC.key = keys[0];
-  const t = c.tables[RPFC.key];
-  // the short intro (four sentences); the method is on the Methodology page
-  const introEl = document.getElementById("rp-outlook-intro");
-  introEl.textContent = c.intro + " ";
-  const how = document.createElement("a");
-  how.href = "methodology.html#regional-forecast"; how.textContent = "How this forecast is made";
-  introEl.appendChild(how);
-  document.getElementById("rp-outlook-sent").innerHTML =
-    c.sentences.map(x => `<li>${_impEsc(x)}</li>`).join("");
-  const tabs = document.getElementById("rp-outlook-tabs");
-  tabs.innerHTML = keys.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === RPFC.key}"`
-    + `${k === RPFC.key ? ' class="on"' : ""}>${_impEsc(c.tables[k].title)}</button>`).join("");
-  tabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    RPFC.key = b.dataset.k; _renderOutlook();
-  }));
-  const cls = (v) => {
-    const s = String(v || "");
-    if (/no skill|not compar|no forecast|dry months/.test(s)) return "na";
-    if (/wetter|heavier/.test(s)) return "wet";
-    if (/drier|more dry days|longer dry/.test(s)) return "dry";
-    if (/warmer|hotter|more heat-stress|more such/.test(s)) return "hot";
-    if (/cooler|fewer heat-stress/.test(s)) return "cool";
-    return "";
-  };
-  // The table is the country downloads' table, built for one period; the Months menu
-  // drives the map only. Say which period, from the data, so it rolls forward monthly.
-  const tp = _olTablePeriod(t);
-  if (!tp) throw new Error(`regional forecast: no forecast period matches the table header "${t.columns[3]}"`);
-  document.getElementById("rp-outlook-period").textContent =
-    `This table covers the next ${tp.id.slice(1)} months, ${_monthLong(tp.months[0])} to `
-    + `${_monthLong(tp.months[tp.months.length - 1])}, as in the country downloads. `
-    + "The Months menu changes the map only.";
-  const fc = new Set(t.columns.map((col, j) => /SEAS5|Météo-France/.test(col) ? j : -1));
-  const rng = _olRanges(RPFC.key, t);
-  document.getElementById("rp-outlook-table").innerHTML =
-    `<thead><tr>${t.columns.map(h => `<th>${_impEsc(h)}</th>`).join("")}`
-    + (rng ? `<th class="rp-ol-rng">${rng.head}</th>` : "") + `</tr></thead><tbody>`
-    + t.rows.map((r, i) => `<tr>${r.map((v, j) => `<td class="${fc.has(j) ? cls(v) : ""}">`
-      + `${_impEsc(v === null ? "" : String(v))}</td>`).join("")}`
-      + (rng ? `<td class="rp-ol-rng">${rng.rows[i]}</td>` : "") + `</tr>`).join("") + `</tbody>`;
-  const rk = document.getElementById("rp-outlook-rngkey");
-  if (rk) { rk.hidden = !rng; if (rng) rk.innerHTML = rng.key; }
-  document.getElementById("rp-outlook-summary").textContent =
-    `Regional forecast, by region (${c.label}, ${pd_month(c.init)} forecast)`;
-  box.hidden = false;
-  _renderOutlookMap();
-}
 
-// The table's range column, drawn as in Fig 1 d of the paper: for each model the
-// 10th to 90th percentile of its runs as a line and a mark at the value the table
-// prints (the runs' average), SEAS5 a circle, Météo-France a square; filled where
-// the model has useful skill there (r >= 0.6), open where its skill is weak, and no
-// mark where no skill is shown or in dry months. Only published fields are used
-// (anom, q10, q90, skill, r); one scale per table so rows can be compared.
-// The forecast period a comparison table covers, read from its SEAS5 column header
-// ("SEAS5, Nov to Apr") against the forecast index's periods, so the page names the
-// period the pack built rather than one written here.
-function _olTablePeriod(t) {
-  if (!RPFC.index || !t.columns[3]) return null;
-  const months = String(t.columns[3]).split(", ").slice(1).join(", ");
-  return (RPFC.index.periods || []).find(p => p.id[0] === "N"
-    && p.label.replace(/ \d{4}/g, "") === months) || null;
-}
 
-function _olRanges(key, t) {
-  const doc = RPFC.docs[key];
-  if (!doc) return null;
-  const F = {}; doc.fields.forEach((f, i) => { F[f] = i; });
-  const per = _olTablePeriod(t);
-  if (!per) return null;
-  const rain = key === "pr_total", ref = rain ? 100 : 0;
-  const unitOf0 = name => /^whole country$/i.test(name)
-    ? doc.units_list.find(u => u.kind === "country")
-    : doc.units_list.find(u => u.kind !== "country" && u.name === name);
-  const unitOf = name => { const u = unitOf0(name); return u && u.no_obs === "not_covered" ? null : u; };
-  const SYS = [["seas5", "--seas5", "c"], ["mf9", "--mf9", "s"]];
-  const rows = t.rows.map(r => {
-    const u = unitOf(String(r[0]));
-    return SYS.map(([k]) => {
-      const row = u && u.v[k] && u.v[k][per.id];
-      if (!row || row[F.skill] !== 1 || (u.dry || []).includes(per.id)) return null;
-      const lk = (u.like || {})[per.id];
-      if (lk && lk[2] === false) return null;
-      // rain past the record since 1982 is drawn to the record and named, never printed (WS7, 30 Oct 2026)
-      const rhi = rain ? row[F.obs_hi] : null, rlo = rain ? row[F.obs_lo] : null;
-      const cap = v => (rhi !== null && v > rhi) ? rhi : (rlo !== null && v < rlo) ? rlo : v;
-      return { v: cap(row[F.anom]), lo: cap(row[F.q10]), hi: cap(row[F.q90]), useful: row[F.r] >= 0.6,
-               past: rain ? { v: _olPast(row, F, row[F.anom]), lo: _olPast(row, F, row[F.q10]),
-                              hi: _olPast(row, F, row[F.q90]) } : {} };
-    });
-  });
-  let lo = ref, hi = ref;
-  for (const pair of rows) for (const m of pair) if (m) { lo = Math.min(lo, m.lo, m.v); hi = Math.max(hi, m.hi, m.v); }
-  if (hi === lo) return null;
-  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const W = 170, L = 6, R = 6, x = v => L + (v - lo) / (hi - lo) * (W - L - R);
-  const fmt = v => rain ? `${Math.round(v)}%` : `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(v).toFixed(key === "tmax" ? 1 : 0)}`;
-  const say = (m, f) => m.past[f] ? `${m.past[f] === "hi" ? "above" : "below"} the record since 1982 (${fmt(m[f])})` : fmt(m[f]);
-  const ticks = [ref, lo + pad, hi - pad].filter((v, i, a) => a.findIndex(w => Math.abs(w - v) < (hi - lo) * 0.28) === i);   // keep labels apart
-  const head = `<svg class="rp-ol-axis" viewBox="0 0 ${W} 30" width="${W}" height="30" role="img" aria-label="Scale of the range column">`
-    + ticks.map(v => { const xv = x(v), a = xv < 22 ? "start" : xv > W - 22 ? "end" : "middle";
-        const xt = a === "start" ? Math.max(0, xv - 2) : a === "end" ? Math.min(W, xv + 2) : xv;
-        return `<text x="${xt.toFixed(1)}" y="12" text-anchor="${a}">${fmt(v)}</text>`
-          + `<line x1="${xv.toFixed(1)}" x2="${xv.toFixed(1)}" y1="16" y2="22"/>`; }).join("")
-    + `<line x1="${L}" x2="${W - R}" y1="22" y2="22"/></svg>`;
-  const svgRows = rows.map(pair => `<svg class="rp-ol-range" viewBox="0 0 ${W} 30" width="${W}" height="30" role="img" aria-label="`
-    + pair.map((m, j) => `${j ? "Météo-France" : "SEAS5"}: ${m ? say(m, "v") + ", runs " + say(m, "lo") + " to " + say(m, "hi")
-        + (m.useful ? ", useful skill" : ", weak skill") : "no skill shown"}`).join("; ") + `">`
-    + `<line class="ref" x1="${x(ref).toFixed(1)}" x2="${x(ref).toFixed(1)}" y1="2" y2="28"/>`
-    + pair.map((m, j) => {
-        if (!m) return "";
-        const y = j ? 21 : 9, c = `var(${SYS[j][1]})`, fill = m.useful ? c : "#fff";
-        const line = `<line x1="${x(m.lo).toFixed(1)}" x2="${x(m.hi).toFixed(1)}" y1="${y}" y2="${y}" style="stroke:${c};stroke-width:3;stroke-opacity:${m.useful ? 1 : 0.45}"/>`;
-        const cx = x(m.v);
-        const mark = SYS[j][2] === "c"
-          ? `<circle cx="${cx.toFixed(1)}" cy="${y}" r="4.5" style="fill:${fill};stroke:${m.useful ? "#fff" : c};stroke-width:${m.useful ? 1 : 1.5}"/>`
-          : `<rect x="${(cx - 4.2).toFixed(1)}" y="${y - 4.2}" width="8.4" height="8.4" style="fill:${fill};stroke:${m.useful ? "#fff" : c};stroke-width:${m.useful ? 1 : 1.5}"/>`;
-        return line + mark;
-      }).join("") + `</svg>`);
-  const key_ = `<span class="k"><i class="mk-c" style="background:var(--seas5)"></i>SEAS5</span>`
-    + `<span class="k"><i class="mk-s" style="background:var(--mf9)"></i>Météo-France</span>`
-    + `<span class="k"><i class="mk-line" style="border-color:var(--ink);border-top-width:3px"></i>10th to 90th percentile of the runs</span>`
-    + `<span class="k">filled: useful skill; open: weak skill; no mark: no skill shown</span>`
-    + `<span class="k"><i class="mk-dash"></i>${rain ? "normal (100%)" : "normal"}</span>`
-    + `<span class="note">${_impEsc(per.label)}.</span>`;
-  return { head, rows: svgRows, key: key_ };
-}
 
 // The forecast map in the regional forecast block: one country, one index, one model, one
 // period. Its own colour bar, because the zoom pair above is in mm or days against
 // neutral years while the forecast is % of normal (rain) or the difference from normal.
 // Every cell is coloured; rain in dry months is hatched; one model at a time, so no dots.
-const RP_OL_CMAP = { pr_total: "BrBG", dry_days: "BrBG_r", cdd: "BrBG_r", rx10day: "BrBG" };
 
-async function _fcCells(countryId, key) {
-  const k = `${countryId}/cells_${key}`;
-  if (RPFC.cells === undefined) RPFC.cells = {};
-  if (RPFC.cells[k] === undefined) {
-    RPFC.cells[k] = await _getJSON(`data/replay/forecast/${countryId}/cells_${key}.json`).catch(() => null);
-  }
-  return RPFC.cells[k];
-}
 
-function _b64(s) {
-  const raw = atob(s), b = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
-  return b;
-}
 
-/** A rain value past the record since 1982 for this unit and window: "hi" / "lo", else null. The
- *  number is then not printed; the record is (region_outlook.past_record, WS7 audit 30 Oct 2026). */
-function _olPast(row, F, v) {
-  if (v === null || v === undefined) return null;
-  if (row[F.obs_hi] !== null && v > row[F.obs_hi]) return "hi";
-  if (row[F.obs_lo] !== null && v < row[F.obs_lo]) return "lo";
-  return null;
-}
 
-/** A region's hover text on the regional forecast map: its value for this model and months, and
- *  the cell-form flags (Isma, 17 Oct 2026): beyond the record since 1982, beyond the model's past
- *  range. Dry months, "not comparable" and "no skill shown" say so instead of a number, as in the
- *  table (region_outlook.cell_text). Rain past the record prints the record, never the number, and
- *  the model's past strong El Niño seasons when it forecast them the same way. */
-// A region whose rain CHIRPS covers on under a quarter of its cells shows no rain value anywhere
-// (region_outlook.rain_hidden; the data carries it as no_obs "not_covered" or rain_hidden, 18 Nov 2026).
-function _notCovered(n, t) {
-  return `not covered by CHIRPS (rain on ${n} of ${t} cells)`;
-}
 
-function _olTip(name, key, sys, pid) {
-  const doc = RPFC.docs[key];
-  const unit = doc && doc.units_list.find(u => u.kind === "region" && u.name === name);
-  // no forecast for this region (WS1's 50% rule): the served sentence, ahead of every other state
-  if (unit && unit.no_forecast && unit.no_forecast.text) return `${name}: ${unit.no_forecast.text}`;
-  if (unit && unit.no_obs === "not_covered" && unit.no_obs_cells) {
-    return `${name}: ${_notCovered(unit.no_obs_cells[0], unit.no_obs_cells[1])}`;
-  }
-  const row = unit && unit.v[sys] && unit.v[sys][pid];
-  if (!row) return name;
-  if ((unit.dry || []).includes(pid)) return `${name}: dry months: little rain falls then`;
-  const lk = (unit.like || {})[pid];
-  if (lk && lk[2] === false) return `${name}: not comparable with this season's column`;
-  const F = {};
-  doc.fields.forEach((f, i) => { F[f] = i; });
-  if (row[F.skill] !== 1) return `${name}: no skill shown`;
-  const rain = key === "pr_total", u = doc.units || "";
-  const fmt = v => rain ? `${Math.round(v)}%` : `${v > 0 ? "+" : ""}${(+v).toFixed(key === "tmax" ? 1 : 0)}\u00a0${u}`;
-  const p = (RPFC.index.periods || []).find(x => x.id === pid);
-  const season = y => _olSeason(p, y);
-  const past = rain ? _olPast(row, F, row[F.anom]) : null;
-  const rec = side => {
-    const y = season(row[side === "hi" ? F.obs_hi_year : F.obs_lo_year]);
-    return _recordText(side, fmt(row[side === "hi" ? F.obs_hi : F.obs_lo]), y);
-  };
-  const out = [`${name}: ${past ? rec(past) : rain ? Math.round(row[F.anom]) + "% of normal" : fmt(row[F.anom])}`];
-  // at least 9 in 10 runs of EACH model past the record on the same side (region_outlook.joint_side)
-  const side = r => {
-    if (!r) return null;
-    const q10 = r[F.q10], q90 = r[F.q90], hi = r[F.obs_hi], lo = r[F.obs_lo];
-    return (q10 !== null && hi !== null && q10 > hi) ? "hi" : (q90 !== null && lo !== null && q90 < lo) ? "lo" : null;
-  };
-  const sides = Object.keys(unit.v).map(k => side(unit.v[k] && unit.v[k][pid]));
-  const joint = sides.length === 2 && sides[0] && sides[0] === sides[1] ? sides[0] : null;
-  if (past) { /* the value already reads as the record */ }
-  else if (joint === "hi") out.push(`beyond the record since 1982 (record ${fmt(row[F.obs_hi])}, ${season(row[F.obs_hi_year])})`);
-  else if (joint === "lo") out.push(`beyond the record since 1982 (record ${fmt(row[F.obs_lo])}, ${season(row[F.obs_lo_year])})`);
-  if (rain && F.extrap !== undefined && row[F.extrap] !== null && row[F.extrap] > 0.5)
-    out.push("beyond the model's past range; treat as indicative");
-  const b = F.en_bias !== undefined ? row[F.en_bias] : null;
-  if (past && b !== null && (past === "hi" ? b > 0 : b < 0))
-    out.push(`in past strong El Niño seasons this model forecast ${past === "hi" ? "more" : "less"} rain here than fell`);
-  return out.join("; ");
-}
 
-async function _renderOutlookMap() {
-  const c = RPFC.cmp, idx = RPFC.index;
-  const per = document.getElementById("rp-ol-per"), sysSel = document.getElementById("rp-ol-sys");
-  const wrap = document.getElementById("rp-ol-wrap"), cv = document.getElementById("rp-ol-canvas");
-  const svgEl = document.getElementById("rp-ol-svg");
-  if (!c || !idx || !per || !wrap || !window.d3 || !RPMAP.geo) return;
-  if (!per.options.length) {
-    per.innerHTML = idx.periods.map(p => `<option value="${p.id}">${_impEsc(p.label)}`
-      + `${p.id[0] === "N" ? ` (next ${p.id.slice(1)} months)` : ""}</option>`).join("");
-    per.value = "N6";
-    per.addEventListener("change", _renderOutlookMap);
-    sysSel.addEventListener("change", _renderOutlookMap);
-  }
-  const key = RPFC.key, cid = RPFC.country;
-  const d = await _fcCells(cid, key);
-  if (!d || RPFC.country !== cid || RPFC.key !== key) return;
-  const e = d.per_centre[sysSel.value] && d.per_centre[sysSel.value][per.value];
-  const w = wrap.clientWidth || 300, h = wrap.clientHeight || 250;
-  const svg = d3.select(svgEl).attr("width", w).attr("height", h).attr("viewBox", `0 0 ${w} ${h}`);
-  svg.selectAll("*").remove();
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = w * dpr; cv.height = h * dpr;
-  const ctx = cv.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  let feat = RPMAP.geo.features.find(f => f.properties && f.properties.name === RP.country.regionmask);
-  if (!feat) {
-    const sub = _adminFeatures(cid);
-    if (sub && sub.length) feat = { type: "Feature", properties: {},
-      geometry: { type: "GeometryCollection", geometries: sub.map(f => f.geometry) } };
-  }
-  if (!feat || !e) return;
-  const proj = d3.geoEquirectangular().fitExtent([[5, 5], [w - 5, h - 5]], feat);
-  const dec = (f) => { const b = _b64(f.data); return i => b[i] === 0 ? null : f.lo + (b[i] - 1) / 254 * (f.hi - f.lo); };
-  // Isma, 17 Oct 2026: the forecast in every cell; one model at a time here, so no dots (they mark
-  // where the two models disagree); skill is in the table below, region by region
-  const anom = dec(e.anom);
-  const rain = key === "pr_total";
-  const dryF = d.rain_based && d.dry && d.dry[per.value] ? dec(d.dry[per.value]) : null;
-  const vals = [];
-  for (let i = 0; i < d.lats.length; i++) {
-    const v = anom(i);
-    if (v !== null) vals.push(Math.abs(rain ? v - 100 : v));
-  }
-  vals.sort((a, b) => a - b);
-  // Rain: % of normal on the fixed 40 to 160 range of the Forecast tab (_fcRange), centred on 100.
-  const vmax = rain ? 60 : Math.max(0.5, _niceMax(vals.length ? vals[Math.floor(0.98 * (vals.length - 1))] : 1));
-  const cmap = RP_OL_CMAP[key] || "RdBu_r";
-  const B = { x0: 0, x1: w, y0: 0, y1: h };
-  ctx.save();
-  ctx.beginPath(); d3.geoPath(proj, ctx)(feat); ctx.clip();
-  for (let i = 0; i < d.lats.length; i++) {
-    const v = anom(i);
-    if (v === null) continue;
-    const isDry = dryF && dryF(i) !== null && dryF(i) > 0.5;
-    if (isDry) {                                // dry months: the hatched no-data look, no number implied
-      const p0 = proj([d.lons[i] - 0.5, d.lats[i] + 0.5]), p1 = proj([d.lons[i] + 0.5, d.lats[i] - 0.5]);
-      ctx.fillStyle = window.ENSO_HATCH(ctx);
-      ctx.fillRect(p0[0], p0[1], Math.max(1, p1[0] - p0[0]), Math.max(1, p1[1] - p0[1]));
-      continue;
-    }
-    _fillCell(ctx, proj, d.lats[i], d.lons[i], 1, 1, rain ? v - 100 : v, cmap, vmax, B);
-  }
-  // regions with no forecast (WS1's 50% rule): the no-data look over the whole region, no colour implied
-  const sub = _adminFeatures(cid);
-  const units = (RPFC.docs[key] || {}).units_list || [];
-  const silenced = new Set(units.filter(u => u.kind === "region" && u.no_forecast && u.no_forecast.text).map(u => u.name));
-  const wholeSilenced = units.some(u => u.kind === "country" && u.no_forecast && u.no_forecast.text);
-  if (wholeSilenced) {                                // the whole country has no forecast: hatch all of it
-    ctx.fillStyle = window.ENSO_HATCH(ctx);
-    ctx.beginPath(); d3.geoPath(proj, ctx)(feat); ctx.fill();
-  } else if (silenced.size && sub && sub.length) {
-    ctx.fillStyle = window.ENSO_HATCH(ctx);
-    for (const f of sub) if (silenced.has((f.properties || {}).name)) {
-      ctx.beginPath(); d3.geoPath(proj, ctx)(f); ctx.fill();
-    }
-  }
-  ctx.restore();
-  const path = d3.geoPath(proj);
-  if (sub && sub.length) svg.append("g").selectAll("path").data(sub).enter().append("path")
-    .attr("d", path).attr("class", "rp-zr").append("title")
-    .text(f => _olTip((f.properties || {}).name || "", key, sysSel.value, per.value));
-  else if (RPRG.bounds[cid] === undefined) {          // outlines arrive after the first paint
-    _prefetchBounds(cid).then(got => { if (got && RPFC.country === cid) _renderOutlookMap(); }).catch(() => {});
-  }
-  svg.append("g").selectAll("path").data(RPMAP.geo.features).enter().append("path")
-    .attr("d", path).attr("class", f => "rp-zc" + (f === feat ? " rp-zc-sel" : ""));
-  document.getElementById("rp-ol-cb-cap").textContent = rain
-    ? "Rain, % of normal (100 = normal)" : `${d.label.replace(/ vs normal$/, "")}, difference from normal (${d.units})`;
-  _paintColorbar(document.getElementById("rp-ol-cb-bar"), document.getElementById("rp-ol-cb-ticks"), cmap, vmax,
-                 rain ? 100 : 0);
-  document.getElementById("rp-ol-mapnote").textContent =
-    `${sysSel.options[sysSel.selectedIndex].text}, ${per.options[per.selectedIndex].text}: the average of the runs, `
-    + "as % of normal (rain) or difference from normal, on the same normal as the observations; one degree cells, "
-    + "corrected day by day against CHIRPS rainfall (observed) and ERA5 (reanalysis). Past skill, region by "
-    + "region, is in the table." + (d.rain_based ? " Hatched: dry months." : "")
-    + (wholeSilenced ? ` Hatched: no forecast for ${RP.country.label || "this country"}.`
-      : silenced.size ? ` Hatched regions: no forecast (${[...silenced].join(", ")}).` : "");
-}
 
 const RP_MON_LONG = ["January", "February", "March", "April", "May", "June", "July", "August",
                      "September", "October", "November", "December"];
@@ -1023,9 +768,8 @@ function _seriesFor(evt, nMonths, times, values) {
 // nothing. Pure, so a node test can call it (scripts/analysis/tests/test_replay_sections.py).
 function _sectionTakeaways(s) {
   const out = {};
-  if (s.sel) out.country = s.sel.label;
-  if (s.sel && s.sel.is_current && s.enso)
-    out.enso = `${s.enso.observed.line}. ${s.enso.forecast.run_label}: ${s.enso.forecast.sentence}`;
+  // the chosen event is said by its menu and the page's headline: no takeaway repeats it (once per page, 2.7)
+  // the current ENSO line is the strip's, said once per page (design system 2.7): no takeaway repeats it
   if (s.metaLine) out.maps = s.metaLine + ".";
   const cmp = s.sel && s.sel.is_current ? s.cmp : null;          // the tables describe the current season
   if (cmp && cmp.tables) {
@@ -1070,21 +814,73 @@ function _syncSecNav() {
   }
 }
 
+/** The design system's frame (headline with its number, four tiles), from the country's served series and the
+ *  observed Niño index: the event's months (to the last observed month for the event under way) against the
+ *  normal of neutral months. Rain as % of normal in the headline; the tiles never repeat it. */
+function _dsEventFrame(sel) {
+  const DS = window.ENSO_DS, c0 = RP.country;
+  if (!DS || !document.documentElement.hasAttribute("data-ds") || !c0 || !sel || !c0.series) return;
+  // the region chosen on the map, from its served series (the same neutral-year normal), else the whole country
+  const reg = RPRG.selected && RPRG.selected.country === c0.id && RPRG.selected.series ? RPRG.selected : null;
+  const c = reg ? { times: reg.times, series: reg.series, neutral: reg.clim, units: c0.units, label: `${reg.name}, ${c0.label}` }
+                : { times: c0.times, series: c0.series, neutral: c0.neutral, units: c0.units, label: c0.label };
+  const last = c.times[c.times.length - 1];
+  // the event's months; the event under way from its served onset month to the last observed month
+  const from = String(sel.start || sel.onset_month || "").slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(from)) return;
+  const to = [String(sel.end || sel.observed_through || last).slice(0, 7), last].sort()[0];
+  const idx = c.times.map((t, i) => (t >= from && t <= to ? i : -1)).filter(i => i >= 0);
+  if (!idx.length) return;
+  const nm = k => i => c.neutral[k][parseInt(c.times[i].slice(5), 10) - 1];
+  const ok = k => c.series[k] && c.neutral[k] && idx.every(i => c.series[k][i] !== null && nm(k)(i) !== null);
+  const sum = (k, f) => idx.reduce((a, i) => a + f(i), 0);
+  // rounded as the tables and the downloads round (Python): an exact tie goes to the even digit, 8.5 days -> 8
+  const even = (v, d) => {
+    const m = Math.pow(10, d), x = Math.abs(v) * m, f = Math.floor(x);
+    const n = Math.abs(x - f - 0.5) < 1e-9 ? (f % 2 === 0 ? f : f + 1) : Math.round(x);
+    return (v < 0 ? -n : n) / m;
+  };
+  const fmt = (v, d) => { const r = even(v, d); return `${r > 0 ? "+" : r < 0 ? "\u2212" : ""}${Math.abs(r).toFixed(d)}`; };
+  const span = `${DS.monthText(from)} to ${DS.monthText(to)}${sel.is_current ? " (so far)" : ""}`;
+  const rain = ok("pr_total_mm") ? Math.round(100 * sum("pr_total_mm", i => c.series.pr_total_mm[i]) / sum("pr_total_mm", nm("pr_total_mm"))) : null;
+  const evName = sel.is_current ? `the ${/^la/i.test(sel.family || "") ? "La Niña" : "El Niño"} under way` : sel.label;
+  DS.headline(document.getElementById("ds-head"), {
+    h1: true, kicker: `Event replay · ${reg ? `region: ${reg.name}` : `${c0.label} as a whole`} · CHIRPS · ERA5`,
+    text: rain === null ? [`${c.label}, ${evName}.`] : [`${c.label}, ${evName}: rain `, { b: `${rain}%` }, ` of normal, ${span}.`],
+    sub: ["Normal: the average of neutral months for each calendar month. The charts below show the event month by month."] });
+  const h1 = document.getElementById("rp-h1");
+  if (h1) h1.hidden = true;                          // the headline is the page title (once per page)
+  // the peak of the observed index over the event
+  const nt = RP.nino && RP.nino.times, nv = RP.nino && RP.nino.nino34_std;
+  let pk = null;
+  if (nt && nv) nt.forEach((t, i) => {
+    if (t >= from && t <= to && nv[i] !== null && (pk === null || Math.abs(nv[i]) > Math.abs(pk.v))) pk = { t, v: nv[i] };
+  });
+  // a difference that rounds to zero reads "No change", with the unit in brackets (CTO, 26 Nov 2026), never "+0"
+  const diffTile = (k, label, what, d, mean) => {
+    if (!ok(k)) return null;
+    const v = mean ? sum(k, i => c.series[k][i] - nm(k)(i)) / idx.length : sum(k, i => c.series[k][i] - nm(k)(i));
+    const zero = even(v, d) === 0;
+    // one day, one night: the unit in the singular
+    const one = Math.abs(even(v, d)) === 1 && /^(days|nights)$/.test(c.units[k]);
+    return { label, value: zero ? "No change" : fmt(v, d), unit: zero ? `(${(0).toFixed(d)} ${c.units[k]})` : one ? c.units[k].slice(0, -1) : c.units[k],
+             what, period: span, source: k === "dry_days" ? "CHIRPS" : "ERA5" };
+  };
+  DS.tiles(document.getElementById("ds-tiles"), [
+    pk && { label: "Niño 3.4 at its peak", value: fmt(pk.v, 2), unit: "σ", what: "relative index", period: DS.monthText(pk.t),
+            source: "COBE-SST 2" },
+    diffTile("dry_days", "Dry days", "under 1 mm, against normal, all months together", 0, false),
+    diffTile("tmax_c", "Maximum temperature", "against normal, monthly average", 1, true),
+    diffTile("utci_strong_days", "Heat-stress days", "UTCI 32 to 38 °C, against normal, all months together", 0, false),
+  ]);
+}
+
 function _drawSections() {
   const evSel = document.getElementById("rp-event");
   const sel = RP.events && evSel && RP.events.events.find(e => e.id === evSel.value);
   if (!sel || !RP.country) { _syncSecNav(); return; }
   const region = RPRG.selected && RPRG.selected.country === RP.country.id ? RPRG.selected.name : null;
-  // the Typical year, the shared component (typical_year.js), following the selection
-  const ty = document.getElementById("rp-ty");
   const n6 = RPFC.index && (RPFC.index.periods || []).find(p => p.id === "N6");
-  const d = new Date(), nowYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  if (ty && RP.calendar && window.ENSO_TYPICAL_YEAR) {
-    window.ENSO_TYPICAL_YEAR.render(ty, RP.calendar, region, { init: (RPFC.index && RPFC.index.init) || nowYm,
-      fcMonths: n6 ? n6.months : [], fcLabel: n6 ? n6.label : "", nowYm, rain: RP.rainCov || {} });
-  } else if (ty && !RP.calendar) {
-    ty.innerHTML = `<p class="ty-empty">Loading the typical year...</p>`;
-  }
   // "Rain and heat observed through October 2026", as the facts line above the charts says it
   let metaLine = null;
   for (const dt of document.querySelectorAll("#rp-meta dt")) {
@@ -1095,8 +891,12 @@ function _drawSections() {
   const T = _secTitles(sel);
   const eh = document.getElementById("sec-enso-h"), en = document.getElementById("nav-enso");
   if (eh) eh.textContent = T.heading;
+  // the heading text was replaced: put its number and source tag back (ds.js)
+  if (eh && window.ENSO_DS && document.documentElement.hasAttribute("data-ds"))
+    window.ENSO_DS.sections(document.querySelector("main"), document.getElementById("ds-chips"));
   if (en) en.textContent = T.menu;
   document.querySelectorAll(".rp-sec-now").forEach(k => { k.textContent = T.kicker; });
+  _dsEventFrame(sel);
   const t = _sectionTakeaways({ sel, enso: RP.enso, metaLine, cmp: RPFC.country === RP.country.id ? RPFC.cmp : null,
                                 region, countryLabel: RP.country.label, n6Label: n6 ? n6.label : null });
   for (const el of document.querySelectorAll(".rp-take")) {
@@ -1104,8 +904,9 @@ function _drawSections() {
     el.textContent = t[k] || "";
     el.hidden = !t[k];
   }
-  const fc = document.getElementById("sec-fc"), ol = document.getElementById("rp-outlook");
-  if (fc && ol) fc.hidden = ol.hidden;                  // no regional forecast for this country: no section
+  // the forecast section is one link to Your country, shown when the country has a regional forecast
+  const fc = document.getElementById("sec-fc");
+  if (fc) fc.hidden = !(RPFC.country && RP.country && RPFC.country === RP.country.id);
   _syncSecNav();
 }
 
@@ -1143,14 +944,15 @@ function _setChosen(evOn, ctyOn) {
     if (el) el.hidden = !on;
   });
   document.querySelectorAll("[data-needs-country]").forEach(el => { el.hidden = !on; });
+  // the design system's jump chips list the sections now shown (their numbers never change)
+  if (window.ENSO_DS && document.documentElement.hasAttribute("data-ds"))
+    window.ENSO_DS.sections(document.querySelector("main"), document.getElementById("ds-chips"));
   _syncSecNav();
   if (!on) {                                  // region selection cannot outlive the event or country
     const b = document.getElementById("rp-region-banner");
     const r = document.getElementById("rp-regions");
-    const o = document.getElementById("rp-outlook");
     if (b) b.hidden = true;
     if (r) r.hidden = true;
-    if (o) o.hidden = true;
   }
   if (!ctyOn) {                               // the page head names nothing yet
     const h1 = document.getElementById("rp-h1");
@@ -1226,6 +1028,8 @@ function render() {
     // named on the line, in the readout and in the tooltip (Isma, 4 Nov 2026)
     const pre = new Set((RP.country.preliminary || {})[series] || []);
     const mainVals = _seriesFor(sel, nMonths, ct, vals);
+    // the unit's dry calendar months, hatched behind the mm charts when served (rain total, heaviest 10 days)
+    const dry = key === "rain" || key === "rx10" ? _dryMonths(reg || RP.country) : null;
     const preIdx = winMonths.map((m, i) => (pre.has(m) && mainVals[i] != null ? i : -1)).filter(i => i >= 0);
     _lineChart(cid, key, labels,
       { label: sel.label + _prelimSuffix(preIdx.map(i => winMonths[i])), values: mainVals, prelim: preIdx },
@@ -1234,7 +1038,8 @@ function render() {
       { color: colour, unit, yTitle, xTitle, beginAtZero: zero, direct,
         neutral: _neutralFor(sel, nMonths, series),
         forecasts: _indexForecasts(sel, nMonths, series),
-        plugins: key === "rain" ? [RP_CAL_PLUGIN] : [] });
+        plugins: (key === "rain" ? [RP_CAL_PLUGIN] : []).concat(dry ? [_dryBandPlugin(dry, sel.window_start)] : []) });
+    _dryKey(cid, !!dry);
   }
   _renderThresholdUI();
   for (const x of document.querySelectorAll(".rp-unit-name")) x.textContent = _unitName();
@@ -1243,7 +1048,6 @@ function render() {
   _renderMeta(sel, others.length);
   _applyNotices(RP.country && RP.country.id, sel);
   _renderImpacts(sel, nMonths);
-  _renderOutlook();
   _drawSections();
 }
 
@@ -1303,6 +1107,19 @@ function _xAxisTitle(sel) {
 // panels went two-to-a-row: 24 months in 340px is 14px a label for text that
 // needs about 20, so the axis ran together into "JaFeMaAp".
 // January always survives the thinning, or the year markers disappear with it.
+/** The design system's month ticks (2.8): one line, "Nov 2026", on a 1, 2, 3, 4, 6 or 12 month step that leaves
+ *  each label about 60 px; the year read forward from the chart's own [month, year] labels. */
+function _dsMonthTick(labels, i, pxWide) {
+  const per = (pxWide || 700) / Math.max(labels.length, 1);
+  const need = Math.ceil(60 / per);
+  const step = [1, 2, 3, 4, 6, 12].find(s => s >= need) || 12;
+  if (i % step !== 0) return "";
+  let y = "";
+  for (let k = i; k >= 0 && !y; k--) { const l = labels[k]; if (Array.isArray(l) && l[1]) y = l[1]; }
+  const l = labels[i];
+  return `${Array.isArray(l) ? l[0] : l}${y ? ` ${y}` : ""}`;
+}
+
 function _tickStep(n, pxWide) {
   const per = (pxWide || 700) / Math.max(n, 1);
   // 12 px labels ("Sep") need about 28 px each; under 600 px the spec asks for
@@ -1550,11 +1367,17 @@ const RP_THR_FAMILY = {
 // threshold, is what the modal shows.
 let _rpModalChart = null;
 
+let _rpOpener = null;                       // the Enlarge button that opened the dialog: focus goes back to it
+
 function _closeEnlarged() {
+  const m0 = document.getElementById("rp-modal");
+  const wasOpen = !!m0 && !m0.hidden;
   if (_rpModalChart) { _rpModalChart.destroy(); _rpModalChart = null; }
   _restoreImpacts();                        // the figure is live nodes, not a copy
   const m = document.getElementById("rp-modal");
   if (m) m.hidden = true;
+  if (wasOpen && _rpOpener && document.contains(_rpOpener)) _rpOpener.focus();
+  if (wasOpen) _rpOpener = null;
 }
 
 function _enlargePanel(panel) {
@@ -1646,7 +1469,7 @@ function _wireEnlarge() {
     b.className = "rp-zoombtn";
     b.textContent = "Enlarge";
     b.setAttribute("aria-label", "Enlarge this chart");
-    b.addEventListener("click", () => _enlargePanel(panel));
+    b.addEventListener("click", () => { _rpOpener = b; _enlargePanel(panel); });
     const wrap = panel.querySelector(".rp-canvas-wrap");
     if (wrap) wrap.appendChild(b);
   });
@@ -1657,7 +1480,7 @@ function _wireEnlarge() {
     ib.className = "rp-zoombtn rp-imp-zoom";
     ib.textContent = "Enlarge";
     ib.setAttribute("aria-label", "Enlarge the recorded impacts figure");
-    ib.addEventListener("click", _enlargeImpacts);
+    ib.addEventListener("click", () => { _rpOpener = ib; _enlargeImpacts(); });
     const head = impCard.querySelector(".rp-imp-head");
     if (head) head.appendChild(ib);
   }
@@ -1819,6 +1642,11 @@ function _impDrawRain(sel, nMonths, px, trackW) {
     return d + "L" + xs(last).toFixed(1) + " " + mid + " L" + xs(first).toFixed(1) + " " + mid + " Z";
   };
 
+  // dry calendar months hatched behind the rainfall row, when served for the country (WS1, 25 Nov 2026)
+  const dryM = drv.keys[0] === "pr_anom_mm" ? _dryMonths(RP.country) : null;
+  const cw = trackW / nMonths;
+  const dryRects = dryM ? want.map((ym, i) => dryM[parseInt(ym.slice(5, 7), 10) - 1]
+    ? `<rect class="rp-imp-dry" x="${(xs(i) - cw / 2).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="url(#rpDryImp)"/>` : "").join("") : "";
   svg.setAttribute("viewBox", `0 0 ${Math.max(trackW, 1)} ${H}`);
   svg.setAttribute("height", H);
   svg.innerHTML =
@@ -1829,7 +1657,10 @@ function _impDrawRain(sel, nMonths, px, trackW) {
     + `<linearGradient id="rpDry" x1="0" y1="1" x2="0" y2="0">`
     + `<stop offset="0" stop-color="${drv.lo}" stop-opacity=".52"/>`
     + `<stop offset="1" stop-color="${drv.lo}" stop-opacity=".10"/></linearGradient>`
+    + `<pattern id="rpDryImp" width="6" height="6" patternUnits="userSpaceOnUse">`
+    + `<rect width="6" height="6" fill="var(--neighbour)"/><path d="M0 6 L6 0 M-1 1 L1 -1 M5 7 L7 5" stroke="rgba(11,33,56,.25)" stroke-width=".8"/></pattern>`
     + `</defs>`
+    + dryRects
     + `<path d="${seg(1)}" fill="url(#rpWet)"/>`
     + `<path d="${seg(-1)}" fill="url(#rpDry)"/>`
     + `<line x1="${first < 0 ? 0 : xs(first).toFixed(1)}" y1="${mid}" `
@@ -2122,6 +1953,12 @@ function _renderImpacts(sel, nMonths) {
     const src = li.querySelector(".rp-imp-src");
     if (src) src.addEventListener("click", ev => ev.stopPropagation());
     li.addEventListener("click", () => _selectImpact(e, sel, nMonths));
+    // The list is the keyboard way in (the marks on the track are for the mouse): Enter or Space selects.
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    li.addEventListener("keydown", ev => {
+      if (ev.target === li && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); _selectImpact(e, sel, nMonths); }
+    });
     li.dataset.id = e.id;
     list.appendChild(li);
   }
@@ -2139,17 +1976,13 @@ function _renderImpacts(sel, nMonths) {
     // Every key in one row, the shading included. It used to be explained by a
     // caption under the figure, away from the other keys, which is why nobody
     // connected the sentence to the grey block it described.
-    legend.innerHTML = seen.map(L =>
-      `<span class="rp-imp-key"><i class="rp-imp-dot${_impShape(L)}" style="--c:${_impColour(L)}"></i>`
-      + `${_impEsc(_impTitle(L))}</span>`).join("")
+    // the design system's one key (ds.js keyHtml) with this figure's own marker shapes
+    legend.className = "";
+    legend.innerHTML = window.ENSO_DS.keyHtml(seen.map(L =>
+      ({ swatchClass: `rp-imp-dot${_impShape(L)}`, swatchStyle: `--c:${_impColour(L)}`, label: _impTitle(L) }))
       // Hollow in the same shapes the track draws, one per shape that is unplaced here.
-      + (unplacedShapes.length
-          ? `<span class="rp-imp-key">${unplacedShapes.map(s => _impHollowGlyph(s)).join("")}not placed on a map</span>`
-          : "")
-      + (RPIMP.band
-          ? `<span class="rp-imp-key"><i class="rp-imp-swatch"></i>`
-            + `${_impEsc(RPIMP.band)}</span>`
-          : "");
+      .concat(unplacedShapes.length ? [{ glyphHtml: unplacedShapes.map(s => _impHollowGlyph(s)).join(""), label: "not placed on a map" }] : [])
+      .concat(RPIMP.band ? [{ swatchClass: "rp-imp-swatch", label: RPIMP.band }] : []));
     legend.hidden = !seen.length && !RPIMP.band;
   }
 
@@ -2190,7 +2023,7 @@ function _impClip(text, max) {
 // Location and disease strings come from a free-text CSV, so they reach the DOM
 // as text, never as markup.
 function _impEsc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"]/g,
+  return String(s == null ? "" : s).replace(/[&<>\x22]/g,
     c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 }
 
@@ -2245,6 +2078,7 @@ function _selectImpact(e, sel, nMonths) {
   RPIMP.sel = (RPIMP.sel && RPIMP.sel.id === e.id) ? null : e;
   for (const el of document.querySelectorAll(".rp-imp-ev, .rp-imp-list li")) {
     el.classList.toggle("on", !!RPIMP.sel && el.dataset.id === RPIMP.sel.id);
+    if (el.tagName === "LI") el.setAttribute("aria-pressed", String(!!RPIMP.sel && el.dataset.id === RPIMP.sel.id));
   }
   // Move the month slider to the event, so the maps above show the climate of
   // that month. This is the whole interaction: click what happened, see what
@@ -2291,10 +2125,10 @@ function _wireThresholds() {
 }
 
 // "UK (0 grid cells)" was shown on a page drawing 540 months of ERA5 for the
-// UK: the count came from whichever grid loaded first, which is CHIRPS, and
+// UK (no longer covered since 26 Nov 2026): the count came from whichever grid loaded first, which is CHIRPS, and
 // CHIRPS stops at 50N. The chip now reports the grid the panels actually use
 // and names any source that is thinner.
-// Rain over part of the country (18 Nov 2026): Germany showed "726 grid cells" with rain on 228 of them,
+// Rain over part of the country (18 Nov 2026): Germany (no longer covered) showed "726 grid cells" with rain on 228 of them,
 // CHIRPS stopping at 50N. Under 95% of the cells, the chip says how many have rain; "land" because the
 // shortfall is also coastal cells CHIRPS does not cover (Guatemala 142 of 154).
 function _cellsChip(c) {
@@ -2319,13 +2153,14 @@ function _renderLegend(sel, nOthers, fcs) {
      `${nOthers} other observed event${nOthers === 1 ? "" : "s"} of the same type`],
     [_tok("--muted"), "dashed", 1.5, "Normal (average of neutral years)"],
   ].concat((fcs || []).map(f => [f.color, "dashed", 2, `${f.label} forecast`]));
-  const html = (list) => list.map(([c, style, w, txt]) =>
-    `<span class="rp-lg"><i style="border-top-color:${c};border-top-style:${style};`
-    + `border-top-width:${w}px"></i>${txt}</span>`).join("");
+  // the design system's one key (ds.js keyHtml): a line sample per series, the same glyphs on every page
+  const html = (list) => window.ENSO_DS.keyHtml(list.map(([c, style, w, txt]) =>
+    ({ line: { colour: c, width: w, dash: style === "dashed" ? "4 3" : "none" }, label: txt })));
   // One key per figure, inside its card under the plots (spec 4.4). The pair
   // figures carry no SST forecast, so they get the key without it.
   const base = html(items.slice(0, 3));
   for (const slot of document.querySelectorAll("[data-key-for]")) {
+    slot.className = "";                           // the component draws its own box
     slot.innerHTML = slot.dataset.keyFor === "nino" ? html(items) : base;
   }
   const el = document.getElementById("rp-legend");
@@ -2342,6 +2177,7 @@ function _renderLegend(sel, nOthers, fcs) {
 // from teleconnection_event_seasons.json, which the tile exporter writes from
 // the event NetCDFs, so the line names the seasons the maps really averaged.
 const RP_SEASON_ORDER = ["MAM", "JJA", "SON", "DJF"];
+const RP_SEASON_WORDS = { DJF: "December to February", MAM: "March to May", JJA: "June to August", SON: "September to November" };
 
 function _mapSeasonNote(sel) {
   const S = RP.mapSeasons && RP.mapSeasons.seasons;
@@ -2358,7 +2194,8 @@ function _mapSeasonNote(sel) {
       const hit = (S[key] || []).find(x => x.phase === e.phase && x.start === String(e.start).slice(0, 7));
       if (!hit) continue;
       evName = hit.label;
-      if (hit.season_year !== y0) later.push(`${key} ${hit.season}`);
+      // the season in words (CTO, 26 Nov 2026): "September to November 2015", never "SON 2015"
+      if (hit.season_year !== y0) later.push(`${RP_SEASON_WORDS[key]} ${hit.season}`);
     }
     if (later.length) parts.push(`${evName}: ${later.join(", ")}`);
   }
@@ -2459,7 +2296,7 @@ function _renderMeta(sel, nOthers) {
 }
 
 // ── country picker map ───────────────────────────────────────────────────────
-// A dropdown of 96 countries is a poor way to choose a place. This draws the
+// A dropdown of every country is a poor way to choose a place. This draws the
 // world and lets you click. Countries WITHOUT data are drawn but inert, so the
 // map never invites a click that does nothing. The dropdown stays as the
 // keyboard and screen-reader path; the two are kept in sync.
@@ -2477,10 +2314,15 @@ const RPMAP = { geo: null, byName: null, svg: null, path: null, proj: null,
 // regional forecast map follow the packs (grey middle). A name prefixed "cont:" asks
 // for the continuous ramp.
 const _cont = name => "cont:" + name;
-function _rampColor(name, t) {
-  const cont = String(name).startsWith("cont:");
-  const base = cont ? String(name).slice(5) : name;
-  return window.ENSO_RAMP_COLOR(window.ENSO_ANOMALY(base, cont ? "continuous" : "region"), t);
+// one ramp per variable (design system 2.8): rain and drought in the rain colours, every other product in the
+// temperature colours, whatever a tile's own metadata says (12 window tiles were stamped RdBu for rain)
+const RP_CMAP = { pr_total: "BrBG", rx10day: "BrBG", cdd: "BrBG_r", dry_days: "BrBG_r" };
+const _cmapFor = (key, c) => RP_CMAP[key] || (/^BrBG/.test(c || "") ? "RdBu_r" : c || "RdBu_r");
+/** A map's colour bar: the shared component, title and unit above, the fixed range, end caps. */
+function _dsBar(el, title, units, cmap, vmax) {
+  if (!el) return;
+  window.ENSO_DS.colorbar(el, { title, unit: units, vmax, offset: 0,
+                                color: t => window.ENSO_RFC.rampColor(_cont(cmap), t) });
 }
 
 /** The event's impact field, drawn under the country outlines. */
@@ -2501,14 +2343,8 @@ async function _drawEventLayer() {
     if (gm) {
       RPMAP.field = gm;
       _repaintWorld();
-      if (cb) {
-        cb.hidden = false;
-        document.getElementById("rp-cb-title").textContent =
-          `${_varLabel(gm.meta)} (${gm.meta.units}), ${_monthLabelAt(selEv, RPZ.monthIdx)}`;
-        _paintColorbar(document.getElementById("rp-cb-bar"),
-                       document.getElementById("rp-cb-ticks"),
-                       _cont(gm.meta.cmap), gm.meta.vmax);
-      }
+      if (cb) _dsBar(cb, `${_varLabel(gm.meta)}, ${_monthLabelAt(selEv, RPZ.monthIdx)}`, gm.meta.units,
+                     _cmapFor(key, gm.meta.cmap), gm.meta.vmax);
       return;
     }
   }
@@ -2550,7 +2386,8 @@ async function _drawEventLayer() {
   const tile = await _loadEventTile(entry);
   if (!tile) { if (cb) cb.hidden = true; return; }
 
-  const { lats, lons, ri, ci, v, scale, meta } = tile;
+  const { lats, lons, ri, ci, v, scale } = tile;
+  const meta = Object.assign({}, tile.meta, { cmap: _cmapFor(key, tile.meta.cmap) });
   const vmax = Math.abs(meta.vmax), cmap = meta.cmap;
   // Cell size in projected pixels, from the grid spacing itself rather than a
   // guess, so 1 degree and 0.25 degree products both tile without gaps.
@@ -2558,12 +2395,7 @@ async function _drawEventLayer() {
   RPMAP.field = { lats, lons, ri, ci, v, scale, meta, dLat, dLon, qhalf: 0.5 / scale };
   _repaintWorld();
 
-  if (cb) {
-    cb.hidden = false;
-    document.getElementById("rp-cb-title").textContent = `${_varLabel(meta)} (${meta.units})`;
-    _paintColorbar(document.getElementById("rp-cb-bar"),
-                   document.getElementById("rp-cb-ticks"), _cont(cmap), vmax);
-  }
+  if (cb) _dsBar(cb, `${_varLabel(meta)}, whole window`, meta.units, cmap, vmax);
 
 }
 
@@ -2604,15 +2436,17 @@ async function _loadGlobalMonth(product, ym) {
     // Decode once into plain values so the painter and the readout share one
     // array, and 0 stays the no-data sentinel rather than the bottom of scale.
     const v = new Float32Array(b.length);
-    const keepR = [], keepC = [];
+    const keepR = [], keepC = [], dryR = [], dryC = [];
+    const dryM = d.dry ? _dryMask(d.dry, b.length) : null;   // served for the mm surfaces: hatched, no value
     let n = 0;
     for (let i = 0; i < b.length; i++) {
       if (b[i] === 0) continue;
+      if (dryM && dryM(i)) { dryR.push(g.ri[i]); dryC.push(g.ci[i]); continue; }
       v[n] = (b[i] - 1) / 254 * 2 * d.vmax - d.vmax;
       keepR.push(g.ri[i]); keepC.push(g.ci[i]); n++;
     }
     const meta = RPGM.index.products[product];
-    out = { lats: g.lats, lons: g.lons, ri: keepR, ci: keepC,
+    out = { lats: g.lats, lons: g.lons, ri: keepR, ci: keepC, dryR, dryC,
             v: Array.from(v.slice(0, n)), scale: 1,
             dLat: g.dlat, dLon: g.dlon, qhalf: d.vmax / 254,      // the 8-bit store's half step
             // Rounded, not the raw percentile. A bar reading -92.6 / -46.3 / 0
@@ -2655,6 +2489,8 @@ function _repaintWorld() {
     _fillCell(ctx, RPMAP.proj, lats[ri[i]], lons[ci[i]], dLat, dLon, v[i] / scale,
               _cont(meta.cmap), vmax, b);   // the world map: continuous
   }
+  for (let i = 0; i < (f.dryR || []).length; i++)                   // dry months, hatched
+    _hatchCell(ctx, RPMAP.proj, lats[f.dryR[i]], lons[f.dryC[i]], dLat, dLon, b);
   ctx.restore();
 }
 
@@ -2665,8 +2501,6 @@ async function _drawPickerMap() {
   if (!wrap || !svgEl || typeof d3 === "undefined") return;
 
   RPMAP.geo = await _getJSON("data/maps/ne_110m_countries.geojson");
-  // the regional forecast map waits for these outlines: draw it now if its data came first
-  if (RPFC.cmp && !document.getElementById("rp-outlook").hidden) _renderOutlookMap();
   RPMAP.byName = {};
   for (const c of RP.countries.countries) {
     if (c.regionmask) RPMAP.byName[c.regionmask] = c;
@@ -2796,46 +2630,25 @@ function _watchMapSize() {
   }).observe(wrap);
 }
 
-// The downloads for a country (product tiers, 17 Oct 2026): the One-page summary (PDF and Excel,
-// English and French, Spanish or Portuguese where the country works in that language) for hospital
-// and field teams, and the Full analysis (PDF and Excel) for analysts. Built for every country at
-// each monthly update by build_country_pack.py and served from the bucket like the tiles.
-// packs_index.json lists which files exist per country, so a link to a file that was not built
-// stays hidden, and a language with no file is hidden whole.
-const RP_PACK_LINKS = [
-  ["rp-pack-pdf", "pdf", ".pdf"], ["rp-pack-xlsx", "xlsx", ".xlsx"],
-  ["rp-sum-pdf", "simple_pdf", "_simple.pdf"], ["rp-sum-xlsx", "simple", "_simple.xlsx"],
-  ["rp-sum-fr-pdf", "simple_fr_pdf", "_simple_fr.pdf"], ["rp-sum-fr-xlsx", "simple_fr", "_simple_fr.xlsx"],
-  ["rp-sum-es-pdf", "simple_es_pdf", "_simple_es.pdf"], ["rp-sum-es-xlsx", "simple_es", "_simple_es.xlsx"],
-  ["rp-sum-pt-pdf", "simple_pt_pdf", "_simple_pt.pdf"], ["rp-sum-pt-xlsx", "simple_pt", "_simple_pt.xlsx"],
-];
-function _updatePack(id) {
-  const box = document.querySelector(".rp-pack");
-  const has = !RP.packs || RP.packs.has(id);   // no index: show the links rather than hide every pack
-  if (box) box.closest(".rp-ctrl").style.display = has ? "" : "none";
-  // Older index without a per-file list: PDF and Excel only, as before.
-  const files = RP.packFiles ? (RP.packFiles[id] || []) : ["pdf", "xlsx"];
-  for (const [el, key, suffix] of RP_PACK_LINKS) {
-    const a = document.getElementById(el);
-    if (!a) continue;
-    a.href = _dataURL(`data/packs/ensoscope_${id}${suffix}`);
-    a.hidden = !files.includes(key);
-  }
-  document.querySelectorAll(".rp-pack-lang").forEach(g => {
-    g.hidden = ![...g.querySelectorAll("a")].some(a => !a.hidden);
-  });
-  document.querySelectorAll(".rp-pack .dl").forEach(cell => {
-    cell.hidden = ![...cell.querySelectorAll("a")].some(a => !a.hidden);
-  });
+// The forecast and the downloads live on Your country (one entry, two depths, Isma 25 Nov 2026): once a country
+// is chosen, step 2 is one link there, carrying the country.
+function _updateBack(id) {
+  const line = document.getElementById("rp-back"), wait = document.getElementById("rp-back-wait");
+  const link = document.getElementById("rp-back-link"), name = document.getElementById("rp-back-name");
+  if (!line || !link || !name) return;
+  const opt = id && document.querySelector(`#rp-country option[value="${CSS.escape(id)}"]`);
+  link.href = id ? `country.html?country=${encodeURIComponent(id)}` : "country.html";
+  const fcl = document.getElementById("rp-fc-link"), fcn = document.getElementById("rp-fc-name");
+  if (fcl) fcl.href = id ? `country.html?country=${encodeURIComponent(id)}#cp-allregions` : "country.html";
+  if (fcn) fcn.textContent = opt ? opt.textContent : "";
+  name.textContent = opt ? opt.textContent : "";
+  line.hidden = !id;
+  if (wait) wait.hidden = !!id;
 }
 
 // ── boot ─────────────────────────────────────────────────────────────────────
 async function _loadCountry(id) {
-  _updatePack(id);
-  // Step 2 appears as soon as a country is chosen.
-  const dl = document.getElementById("rp-downloads"), wait = document.getElementById("rp-downloads-wait");
-  if (dl) dl.hidden = false;
-  if (wait) wait.hidden = true;
+  _updateBack(id);                 // step 2: the link to Your country for this country
   RP.country = await _getJSON(`data/replay/${id}.json`);
   RP.calendar = null;
   _fcLoad(id);            // in the background: render() draws without it, then again with it
@@ -2913,6 +2726,18 @@ async function init() {
   const q = new URLSearchParams(location.search);
   if (ordered.some(e => e.id === q.get("event"))) evSel.value = q.get("event");
   if (cs.some(c => c.id === q.get("country"))) cSel.value = q.get("country");
+  // an old link to a country no longer covered says so, then leaves the chooser open
+  else if (q.get("country")) {
+    const gone = (await _getJSON("static/js/removed_countries.json").then(r => r.countries).catch(() => []))
+      .find(c => c.id === q.get("country"));
+    const line = document.getElementById("rp-removed");
+    if (gone && line) { line.textContent = `${gone.in_sentence} is no longer covered by ENSOscope.`; line.hidden = false; }
+  }
+  // a link to the regional forecast that used to sit here lands on Your country, where it lives now
+  if (cSel.value && /^#(sec-fc|rp-outlook|take-fc)$/.test(location.hash)) {
+    location.replace(`country.html?country=${encodeURIComponent(cSel.value)}#cp-allregions`);
+    return;
+  }
   const syncUrl = () => _writeShareUrl();
   // a link also names the month, the map layer, the compared event and the charts' comparison (Isma, 18 Nov
   // 2026: every view can be sent); the month and the comparison are taken before the first draw
@@ -2925,9 +2750,6 @@ async function init() {
 
   // the ENSO status line, for the El Niño section's takeaway (the same file the site header reads)
   RP.enso = await _getJSON("data/enso_now.json").catch(() => null);
-  const packIdx = await _getJSON("data/packs_index.json").catch(() => null);
-  RP.packs = packIdx ? new Set(packIdx.countries) : null;
-  RP.packFiles = packIdx && packIdx.files ? packIdx.files : null;
   if (cSel.value) {
     await _loadCountry(cSel.value);
     await _loadImpacts(cSel.value);
@@ -2974,11 +2796,12 @@ async function init() {
     if (el) el.addEventListener("change", () => _writeShareUrl());
   }
   cSel.addEventListener("change", async () => {
+    const gone = document.getElementById("rp-removed");
+    if (gone) gone.hidden = true;
     syncUrl();
     if (!cSel.value) {                     // back to "Choose a country..."
       RP.country = null;
-      document.getElementById("rp-downloads").hidden = true;
-      document.getElementById("rp-downloads-wait").hidden = false;
+      _updateBack(null);
       render();
       return;
     }
@@ -3184,9 +3007,12 @@ async function _drawZoom() {
   // the panel exists to make. Scaling to the pair spends the whole ramp on the
   // difference. The bar is labelled per panel and carries its numbers, so the
   // range is never implicit.
+  // design system (CTO, 26 Nov 2026): one fixed scale per variable everywhere, so the pair takes the world map's
+  // range for the same product and month (Fig. 2); a month past it takes the end colour, which the end caps say
+  const gmScale = monthly && RPZ.monthIdx >= 0 ? await _loadGlobalMonth(varKey, _monthKeyAt(sel, RPZ.monthIdx)) : null;
   const scale = monthly
-    ? { vmax: _pairScale(monthly, sel, cmp),
-        cmap: monthly.cmap, label: monthly.label, units: monthly.units }
+    ? { vmax: gmScale ? gmScale.meta.vmax : _pairScale(monthly, sel, cmp),
+        cmap: _cont(_cmapFor(varKey, monthly.cmap)), label: _varLabel(monthly), units: monthly.units }
     : await _windowScale(sel, varKey);
   if (stale()) return;
 
@@ -3229,7 +3055,8 @@ async function _drawZoom() {
       ? `${scale.label} (${scale.units}), against normal (the average of ${RP.country.climatology || "neutral years"}) `
         + `for the same calendar month${RPZ.monthIdx >= 0 ? "" : "s"}. Both panels share one `
         + "colour scale"
-        + (RPZ.monthIdx >= 0 ? ", set from the two months shown; it rescales as you move the slider" : "")
+        + (RPZ.monthIdx >= 0 ? ", the same fixed scale as Fig. 2 for this product (one scale per variable); a value past "
+           + "either end takes the end colour" : "")
         + (monthly && monthly.mask_method && monthly.mask_method !== "centres"
             ? ". The islands are smaller than one grid cell, so the 0.25 degree cells that "
               + "overlap them are shown whole, sea included. "
@@ -3293,6 +3120,7 @@ async function _regionSeries(countryId, regionName) {
     if (!r) continue;
     out.times = out.times || d.times;
     if (r.rain_hidden) { out.hidden = [r.n_cells, r.n_cells_all]; continue; }   // no rain line: not covered
+    if (regionKey === "pr_total" && _dryMonths(r)) out.dry_months = r.dry_months;   // served, for the mm charts
     if (!r.clim || r.clim.every(x => x === null)) continue;   // cannot make an absolute
     out.series[countryKey] = d.times.map((t, i) => {
       const a = r.values[i], c = r.clim[parseInt(t.slice(5), 10) - 1];
@@ -3666,7 +3494,7 @@ async function _windowScale(sel, varKey) {
   if (!RPMAP.index) return null;
   const e = RPMAP.index.maps.find(m => m.event === sel.id && m.variable === varKey);
   if (!e) return null;
-  return { vmax: _niceMax(Math.abs(e.vmax)), cmap: e.cmap, label: e.label, units: e.units };
+  return { vmax: _niceMax(Math.abs(e.vmax)), cmap: _cont(_cmapFor(varKey, e.cmap)), label: _varLabel(e), units: e.units };
 }
 
 /** Per-country monthly fields: base64 uint8, decoded once and cached. */
@@ -3740,9 +3568,12 @@ async function _drawZoomPanel(canvasId, svgId, wrapId, feat, evt, varKey, monthl
       if (row !== undefined) {
         const { lats, lons, dlat, dlon, n_cells, bytes } = monthly;
         const off = row * n_cells;
+        // the store's dry mask for this calendar month, when served: hatched, no number implied or read out
+        const dryM = monthly.dry ? _dryMask(monthly.dry[key.slice(5, 7)], n_cells) : null;
         for (let i = 0; i < n_cells; i++) {
           const b = bytes[off + i];
           if (b === 0) continue;                       // 0 is the no-data sentinel
+          if (dryM && dryM(i)) { _hatchCell(ctx, proj, lats[i], lons[i], dlat, dlon, PANEL_B); continue; }
           const val = (b - 1) / 254 * 2 * monthly.vmax - monthly.vmax;   // storage range
           _fillCell(ctx, proj, lats[i], lons[i], dlat, dlon, val, scale.cmap,
                     scale.vmax, PANEL_B);                                  // display range
@@ -3811,39 +3642,40 @@ async function _drawZoomPanel(canvasId, svgId, wrapId, feat, evt, varKey, monthl
 // projection space is offset by the transform, and culling against the canvas
 // size discarded every cell that was actually on screen, so a zoomed map went
 // blank.
-function _fillCell(ctx, proj, la, lo, dLat, dLon, val, cmap, vmax, b) {
+// Dry months on the mm surfaces (Isma, 25 Nov 2026): the hatched no-data look the forecast maps and the regional
+// forecast already give rain in dry months. WS1 serves the masks; the page applies no rule.
+/** A served dry mask ({lo, hi, data}: 8-bit, one byte per cell, as the forecast tiles carry it) as i -> true when
+ *  cell i is dry then (over 0.5). Null when the field is absent or does not match the n cells it belongs to. */
+function _dryMask(f, n) {
+  if (!f || typeof f.data !== "string" || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
+  const b = _b64(f.data);
+  if (b.length !== n) { console.warn("dry mask: " + b.length + " bytes against " + n + " cells"); return null; }
+  return i => b[i] !== 0 && f.lo + (b[i] - 1) / 254 * (f.hi - f.lo) > 0.5;
+}
+
+/** A unit's dry calendar months as served ("dry_months": 12 booleans, January first), else null. */
+function _dryMonths(unit) {
+  const d = unit && unit.dry_months;
+  return Array.isArray(d) && d.length === 12 && d.every(x => typeof x === "boolean") ? d : null;
+}
+
+function _hatchCell(ctx, proj, la, lo, dLat, dLon, b) {
   const p0 = proj([lo - dLon / 2, la + dLat / 2]);
   const p1 = proj([lo + dLon / 2, la - dLat / 2]);
   if (!p0 || !p1) return;
   if (p1[0] < b.x0 - 20 || p0[0] > b.x1 + 20 || p1[1] < b.y0 - 20 || p0[1] > b.y1 + 20) return;
-  const [R, G, B] = _rampColor(cmap, (val + vmax) / (2 * vmax));
-  ctx.fillStyle = `rgb(${R},${G},${B})`;
+  ctx.fillStyle = window.ENSO_HATCH(ctx);
   ctx.fillRect(p0[0], p0[1], Math.max(1, p1[0] - p0[0]), Math.max(1, p1[1] - p0[1]));
 }
 
-// One bar per panel. They carry the same scale by construction, but a single
-// shared bar sat too far from either map to read a colour against.
+
+// One bar for both panels (design system 2.8), the shared component on the same fixed scale as the world map.
 function _zoomColorbar(scale) {
-  for (const sfx of ["a", "b"]) {
-    const cb = document.getElementById(`rp-zoom-cb-${sfx}`);
-    if (!cb) continue;
-    if (!scale) { cb.hidden = true; continue; }
-    cb.hidden = false;
-    _paintColorbar(document.getElementById(`rp-zoom-cb-bar-${sfx}`),
-                   document.getElementById(`rp-zoom-cb-ticks-${sfx}`),
-                   scale.cmap, scale.vmax);
-    const cap = document.getElementById(`rp-zoom-cb-cap-${sfx}`);
-    if (cap) cap.textContent = `${scale.label} (${scale.units})`;
-    // Say that the range follows the month, so nobody reads two months' colours
-    // as directly comparable when the ramp has rescaled between them.
-    const cbEl = document.getElementById(`rp-zoom-cb-${sfx}`);
-    if (cbEl) {
-      cbEl.title = RPZ.monthIdx >= 0
-        ? "Scale set from the two months shown, so the two panels are directly comparable "
-          + "with each other. It rescales when you move the month slider."
-        : "Scale set from this variable across all events.";
-    }
-  }
+  const cb = document.getElementById("rp-zoom-cb");
+  if (!cb) return;
+  if (!scale) { cb.hidden = true; return; }
+  window.ENSO_DS.colorbar(cb, { title: scale.label, unit: scale.units, vmax: scale.vmax, offset: 0,
+                                color: t => window.ENSO_RFC.rampColor(scale.cmap, t) });
 }
 
 // ── pointer readout ──────────────────────────────────────────────────────────
@@ -3934,71 +3766,9 @@ function _readoutValue(v, units, qhalf) {
   return { value, within: `Map values are rounded to within \u00b1${n.toFixed(dp)}${units ? " " + units : ""}.` };
 }
 
-function _fmtV(v) {
-  return v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100;
-}
 
-/** Round a range end to something a reader can hold in their head: 1, 2, 2.5,
- *  5 and their decades. "+/-131" is an artefact of a percentile, not a number
- *  anyone can divide by eye. */
-/** Nearest 1/2/5 x 10^n at or below v: the classic axis step, so every label
- *  lands on a number and the gaps stay even. */
-function _niceStep(v) {
-  if (!(v > 0) || !isFinite(v)) return 1;
-  const e = Math.pow(10, Math.floor(Math.log10(v)));
-  const m = v / e;
-  return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e;
-}
 
-function _niceMax(v) {
-  if (!(v > 0) || !isFinite(v)) return 1;
-  const e = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const st of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10]) if (v <= st * e) return st * e;
-  return 10 * e;
-}
 
-/** Ramp plus a symmetric ladder of ticks: -v, -v/2, 0, +v/2, +v, with minor
- *  marks between, so a colour can be read back to a number instead of only
- *  "more" or "less". */
-function _paintColorbar(canvas, labelsEl, cmap, vmax, offset = 0) {
-  if (!canvas) return;
-  const bw = Math.max(canvas.clientWidth || 160, 40);
-  canvas.width = bw;
-  const h = canvas.height || 9;
-  const ctx = canvas.getContext("2d");
-  for (let x = 0; x < bw; x++) {
-    const [R, G, B] = _rampColor(cmap, x / (bw - 1));
-    ctx.fillStyle = `rgb(${R},${G},${B})`;
-    ctx.fillRect(x, 0, 1, h);
-  }
-  // Marks drawn into the ramp at the SAME values the labels use, so a tick and
-  // its number are the same place rather than two competing ladders.
-  ctx.fillStyle = "rgba(0,0,0,0.30)";
-  const tstep = _niceStep((2 * vmax) / 5);
-  for (let v = -Math.floor(vmax / tstep) * tstep; v <= vmax + 1e-9; v += tstep) {
-    const x = Math.round(((v + vmax) / (2 * vmax)) * (bw - 1));
-    ctx.fillRect(Math.min(Math.max(x, 0), bw - 1), h - 3, 1, 3);
-  }
-  ctx.fillStyle = "rgba(0,0,0,0.55)";
-  ctx.fillRect(Math.round((bw - 1) / 2), 0, 1, h);      // zero
-  if (labelsEl) {
-    // Ticks on a nice STEP inside the range, not at fixed fractions of it.
-    // Quartering the range gave -7.5 / -3.75 / 0: the ends were round and the
-    // ticks between them were not, which is the half a reader actually uses.
-    // A 1/2/5 step means every label is round and they are still evenly spaced.
-    const step = _niceStep((2 * vmax) / 5);
-    const out = [];
-    for (let v = -Math.floor(vmax / step) * step; v <= vmax + 1e-9; v += step) {
-      const val = Math.abs(v) < step / 1e6 ? 0 : v;
-      const pct = ((val + vmax) / (2 * vmax)) * 100;
-      // offset: a scale centred on a value other than zero (rain, % of normal: 100)
-      const txt = offset ? _fmtV(val + offset) : val === 0 ? "0"
-        : `${val > 0 ? "+" : "-"}${_fmtV(Math.abs(val))}`;
-      out.push(`<span style="left:${pct.toFixed(2)}%">${txt}</span>`);
-    }
-    labelsEl.innerHTML = out.join("");
-  }
-}
 
 async function _loadEventTile(entry) {
   let tile = RPMAP.tileCache[entry.file];

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +7,8 @@
   <meta name="description" content="ENSO sea-surface-temperature anomaly forecast maps by lead time, from ECMWF SEAS5 and Météo-France.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/forecast_maps.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* Forecast maps page layout. Colours, type and radii come from the tokens in style.css. */
     .page-head { padding-top: 0; }
@@ -39,47 +40,37 @@
     }
     @media print { #fm-colorbar, .fm-dots { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="forecast_maps">
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle active" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" class="active" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
     <div class="page-head">
-      <p class="kicker">Forecast</p>
-      <h1 class="page-title">Forecast maps</h1>
+      <h1 class="page-title" id="fm-h1">Forecast maps</h1>
+      <!-- the frame (design system): headline with its number, four tiles, from the map's own served tile -->
+      <div id="ds-head" hidden></div>
       <p class="page-subtitle">Where the forecast puts the sea surface, rain and heat above or below normal, month by month, over the next six months.</p>
+      <p id="ds-stamp" hidden></p>
+      <div id="ds-tiles" hidden></div>
       <div id="fm-meta" class="page-meta">Loading manifest…</div>
     </div>
 
-    <div class="card fm-controls no-print">
+    <div class="card fm-controls ds-controls no-print" role="group" aria-label="What the map shows">
       <div class="fm-ctrl">
-        <label for="fm-variable">Variable</label>
+        <label for="fm-variable">Map shows</label>
         <select id="fm-variable">
-          <option value="ssta" selected>SSTA, variance-adjusted (σ)</option>
+          <option value="ssta" selected>Sea surface temperature against normal (σ)</option>
         </select>
       </div>
       <div class="fm-ctrl">
-        <label for="fm-lead">Lead time</label>
+        <label for="fm-lead">Month</label>
         <select id="fm-lead">
           <option value="1" selected>L1: July 2026</option>
           <option value="2">L2: August 2026</option>
@@ -90,17 +81,17 @@
         </select>
       </div>
       <div class="fm-ctrl">
-        <label for="fm-centre">Show centre</label>
+        <label for="fm-centre">Forecast model</label>
         <select id="fm-centre">
           <option value="__multi" selected>Average of the models</option>
         </select>
       </div>
       <div class="fm-ctrl">
-        <label for="fm-projection">Projection</label>
+        <label for="fm-projection">Map view</label>
         <select id="fm-projection">
-          <option value="orthographic" selected>Orthographic (globe)</option>
-          <option value="robinson">Robinson (flat)</option>
-          <option value="naturalEarth">Natural Earth</option>
+          <option value="orthographic" selected>Globe</option>
+          <option value="robinson">Flat map</option>
+          <option value="naturalEarth">Flat map, rounded edges</option>
         </select>
       </div>
     </div>
@@ -109,21 +100,10 @@
       <div class="card">
         <div id="fm-map" role="img" aria-label="Forecast map of the selected variable and lead"></div>
         <p class="fm-hint">Drag to rotate · scroll to zoom. Equal-weight average of the models, per cell.</p>
-        <div class="key">
-          <div class="fm-cbar" id="fm-colorbar-wrap">
-            <span id="fm-cb-title">SSTA, variance-adjusted (standard deviations)</span>
-            <canvas id="fm-colorbar" width="340" height="10"></canvas>
-            <div class="fm-cb-ticks"><span id="fm-cmin">−2</span><span id="fm-cmid">0</span><span id="fm-cmax">+2</span></div>
-          </div>
-          <span class="k" id="fm-stipple-legend" style="display:none">
-            <svg class="fm-dots" width="30" height="14" aria-hidden="true">
-              <circle cx="6" cy="7" r="1.3" fill="rgba(40,40,40,0.7)"></circle>
-              <circle cx="15" cy="7" r="1.3" fill="rgba(40,40,40,0.7)"></circle>
-              <circle cx="24" cy="7" r="1.3" fill="rgba(40,40,40,0.7)"></circle>
-            </svg>
-            <span>Dots: the models disagree on the sign of the anomaly.</span>
-          </span>
-        </div>
+        <!-- the colour bar on the variable's fixed scale and the dots key: the shared components (ds.js) -->
+        <div id="fm-colorbar-wrap" hidden></div>
+        <div id="fm-stipple-legend" hidden></div>
+        <p class="ds-note" id="fm-cb-note" hidden></p>
       </div>
       <figcaption><b>Fig. 1. Forecast map.</b> Average of the models (ECMWF SEAS5 and Météo-France), forecast SST at
         leads L1 to L6 of the latest forecast (L1 is the month it is issued).<sup class="fn"><a href="#fn1" id="fnref1">1</a></sup>
@@ -150,15 +130,16 @@
     </section>
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261125b"></script>
+  <script src="static/lib/d3.min.js?v=20261126a"></script>
   <!-- d3-geo-projection provides geoRobinson; vanilla d3 already has equalEarth + naturalEarth1 -->
-  <script src="static/lib/d3-geo-projection.min.js?v=20261125b"></script>
-  <script src="static/lib/chart.umd.min.js?v=20261125b"></script>
-  <script src="static/js/chart_theme.js?v=20261125b"></script>
-  <script src="static/js/ramps.js?v=20261125b"></script>
-  <script src="static/js/data_base.js?v=20261125b"></script>
-  <script src="static/js/link_state.js?v=20261125b"></script>
-  <script src="static/js/forecast_maps.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/lib/d3-geo-projection.min.js?v=20261126a"></script>
+  <script src="static/lib/chart.umd.min.js?v=20261126a"></script>
+  <script src="static/js/chart_theme.js?v=20261126a"></script>
+  <script src="static/js/ramps.js?v=20261126a"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
+  <script src="static/js/link_state.js?v=20261126a"></script>
+  <script src="static/js/forecast_maps.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

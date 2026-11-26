@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,14 +7,15 @@
   <meta name="description" content="Interactive El Niño / La Niña teleconnection maps: how each ENSO phase shifts rainfall, drought and heat stress by region and season.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/map_explorer.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* Teleconnections page layout. Colours, type and radii come from the tokens in style.css. */
 
-    /* Fig. 1: the teleconnection chain, ink lines on light zones */
+    /* Fig. 2: the teleconnection chain, ink lines on light zones */
     .tc-chain { margin: var(--s4) 0 0; }
     .tc-chain svg { display: block; width: 100%; height: auto; }
-    .tc-chain .narrow { display: none; max-width: 300px; margin: 0 auto; }
+    .tc-chain .narrow { display: none; max-width: 300px; margin: 0; }   /* left edge, as every figure (design system 2.8) */
     .tc-zone  { fill: var(--zone); }
     .tc-ico   { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .tc-arrow { fill: none; stroke: var(--ink); stroke-width: 1.2; }
@@ -46,9 +47,9 @@
     .hazard-btn.other-source:not(.active) { color: var(--muted); }
     .hazard-btn.other-source:not(.active)::after { content: " \2022"; color: var(--link); }
 
-    /* Fig. 2: the map in its figure card */
+    /* Fig. 1: the map in its figure card */
     #map-container { position: relative; overflow: hidden; }
-    .map-hint { margin: var(--s2) 0 0; font-size: var(--fs-xs); color: var(--muted); }
+    .map-hint { margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--muted); }   /* one hint size (13 px) */
     #map { height: 560px; background: transparent; position: relative; }
 
     /* Colour bar, inside the key box under the map */
@@ -129,59 +130,31 @@
       #map-container canvas { width: 100% !important; height: auto !important; }
     }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="map_explorer">
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer" class="active">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
-    <h1 class="page-title">Teleconnections</h1>
+    <div class="page-head">
+    <h1 class="page-title" id="tc-h1">Teleconnections</h1>
+    <!-- the frame (design system): headline with its number, tiles, from the map's own served tile -->
+    <div id="ds-head" hidden></div>
     <p class="page-subtitle">How El Niño and La Niña have shifted rain, drought and heat around the world, season by season.</p>
-
-    <p class="callout"><strong>New here?</strong> Leave <em>Source</em> on its default, pick a <em>Hazard</em> and a
-           <em>Season</em>, and read the colour. Every term below is explained in plain words on the
-           <a href="guide.html">Guide</a>.</p>
-
-    <section class="section">
-      <h2>What am I looking at?</h2>
-      <p class="prose">A <strong>teleconnection</strong> is the tendency for El Niño or La Niña in the Pacific to shift
-        conditions far away. Each map shows, for the chosen ENSO phase and season, how a rainfall, drought
-        or heat indicator typically <strong>departs from the neutral-season average</strong>, built by compositing every past
-        event of that phase. Set the <em>source</em>, <em>season</em>, <em>phase</em> and <em>hazard</em>
-        below: teal areas are wetter and brown drier than usual; blue areas are cooler and red hotter.</p>
-      <figure class="fig tc-chain">
-        <div>
-          <svg class="wide" viewBox="0 0 820 152" role="img" aria-label="How a teleconnection works: a shift in the tropical Pacific changes the atmosphere, which changes rainfall and heat in your region."><defs><marker id="tc-ah-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="44" r="11"/><path class="tc-ico" d="M100 64 q10.5 -9 21 0 t21 0"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The Pacific shifts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">El Niño warms it,</tspan><tspan x="121" y="127">La Niña cools it</tspan></text><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M392 40 h26 a6 6 0 1 0 -6 -6"/><path class="tc-ico" d="M392 53 h34 a6 6 0 1 1 -6 6"/><path class="tc-ico" d="M392 66 h20"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · The atmosphere reacts</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">winds and storm</tspan><tspan x="410" y="127">tracks move</tspan></text><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M699 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="699" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Your region feels it</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">rainfall, drought</tspan><tspan x="699" y="127">and heat change</tspan></text><path class="tc-arrow" d="M242 76 H289" marker-end="url(#tc-ah-w)"/><path class="tc-arrow" d="M531 76 H578" marker-end="url(#tc-ah-w)"/></svg>
-          <svg class="narrow" viewBox="0 0 300 430" aria-hidden="true"><defs><marker id="tc-ah-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><g transform="translate(29 -10)"><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="44" r="11"/><path class="tc-ico" d="M100 64 q10.5 -9 21 0 t21 0"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The Pacific shifts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">El Niño warms it,</tspan><tspan x="121" y="127">La Niña cools it</tspan></text></g><g transform="translate(-260 140)"><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M392 40 h26 a6 6 0 1 0 -6 -6"/><path class="tc-ico" d="M392 53 h34 a6 6 0 1 1 -6 6"/><path class="tc-ico" d="M392 66 h20"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · The atmosphere reacts</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">winds and storm</tspan><tspan x="410" y="127">tracks move</tspan></text></g><g transform="translate(-549 290)"><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M699 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="699" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Your region feels it</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">rainfall, drought</tspan><tspan x="699" y="127">and heat change</tspan></text></g><path class="tc-arrow" d="M150 130 V151" marker-end="url(#tc-ah-n)"/><path class="tc-arrow" d="M150 280 V301" marker-end="url(#tc-ah-n)"/></svg>
-        </div>
-        <figcaption><b>Fig. 1. How a teleconnection works.</b> A <strong>teleconnection</strong> is how a shift in the Pacific reaches regions far away.
-        The maps below show <strong>step 3</strong> for the phase and season you choose.</figcaption>
-      </figure>
-    </section>
+      <p id="ds-stamp" hidden></p>
+    <div id="ds-tiles" hidden></div>
+    </div>
 
     <section class="section">
       <div class="card no-print">
-      <div class="map-controls">
+      <div class="map-controls ds-controls" role="group" aria-label="What the map shows">
         <div class="map-ctrl-group">
           <label for="ctrl-source">Source</label>
           <select id="ctrl-source" onchange="setSource(this.value)">
@@ -193,10 +166,10 @@
         <div class="map-ctrl-group">
           <label for="ctrl-season">Season</label>
           <select id="ctrl-season">
-            <option value="djf">DJF (Dec-Feb)</option>
-            <option value="mam">MAM (Mar-May)</option>
-            <option value="jja">JJA (Jun-Aug)</option>
-            <option value="son">SON (Sep-Nov)</option>
+            <option value="djf">December to February</option>
+            <option value="mam">March to May</option>
+            <option value="jja">June to August</option>
+            <option value="son">September to November</option>
           </select>
         </div>
         <div class="map-ctrl-group">
@@ -231,11 +204,11 @@
           <select id="ctrl-variable"></select>
         </div>
         <div class="map-ctrl-group">
-          <label for="ctrl-projection">Projection</label>
+          <label for="ctrl-projection">Map view</label>
           <select id="ctrl-projection">
-            <option value="orthographic" selected>Orthographic (globe)</option>
-            <option value="robinson">Robinson (flat)</option>
-            <option value="naturalEarth">Natural Earth</option>
+            <option value="orthographic" selected>Globe</option>
+            <option value="robinson">Flat map</option>
+            <option value="naturalEarth">Flat map, rounded edges</option>
           </select>
         </div>
         <div class="map-ctrl-group" id="stipple-toggle-row" style="display:none">
@@ -244,7 +217,7 @@
             <span>Show robustness dots</span>
           </label>
           <div class="ctrl-note">
-            Dots mark pixels where &lt;60% of events agree in sign with the composite,
+            Dots mark places where under 60% of events agree in sign with the composite,
             so the signal there is not robust. Anomaly view only: an absolute value
             has no direction of change to agree on.
           </div>
@@ -278,19 +251,11 @@
       </div>
       <p class="map-hint">Drag to rotate · scroll to zoom · click a country to look closer.</p>
 
-      <div class="key">
-        <div class="cbar" id="colorbar">
-          <div id="colorbar-title">-</div>
-          <canvas id="colorbar-bar" height="10"></canvas>
-          <div id="colorbar-labels"><span id="cb-min">-</span><span id="cb-mid">0</span><span id="cb-max">-</span></div>
-        </div>
-        <span class="k" id="key-dots" hidden><svg class="sw-dots" viewBox="0 0 12 12" aria-hidden="true"><g class="sw-dots-mark"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="6" cy="6" r="1.5"/></g></svg>Dots mark
-           places where fewer than 60% of past events agreed on the direction of the change.</span>
-        <span class="note" id="key-desert">Over near-rainless places such as the Sahara or Arabian
-           Peninsula, a rainfall change is mostly noise.</span>
+      <!-- the colour bar and the key: the shared components (ds.js), drawn by map_explorer.js -->
+      <div id="colorbar" hidden></div>
+      <div id="map-key"></div>
       </div>
-      </div>
-      <figcaption><b>Fig. 2. Teleconnection map.</b> <span id="coverage-note"></span>
+      <figcaption><b>Fig. 1. Teleconnection map.</b> <span id="coverage-note"></span>
         <p class="source"><strong>Where the maps come from.</strong> They use rainfall that actually fell
            (<strong>CHIRPS</strong>) and a reanalysis for heat (<strong>ERA5</strong>), plus a climate
            model run many times (<strong>CESM2</strong>) that fills in where the real record has too few
@@ -315,6 +280,28 @@
 
     </section>
 
+    <!-- How to read the map, after it: the answer first (one page skeleton, 25 Nov 2026) -->
+
+    <section class="section" data-ds-section data-source="CHIRPS · ERA5 · CESM2">
+      <h2>What am I looking at?</h2>
+      <p class="prose">A <strong>teleconnection</strong> is the tendency for El Niño or La Niña in the Pacific to shift
+        conditions far away. Each map shows, for the chosen ENSO phase and season, how a rainfall, drought
+        or heat indicator typically <strong>departs from the neutral-season average</strong>, built by compositing every past
+        event of that phase. Set the <em>source</em>, <em>season</em>, <em>phase</em> and <em>hazard</em>
+        above: teal areas are wetter and brown drier than usual; blue areas are cooler and red hotter.</p>
+      <p class="callout"><strong>New here?</strong> Leave <em>Source</em> on its default, pick a <em>Hazard</em> and a
+           <em>Season</em>, and read the colour. Every term is explained in plain words on the
+           <a href="guide.html">Guide</a>.</p>
+      <figure class="fig tc-chain">
+        <div>
+          <svg class="wide" viewBox="0 0 820 152" role="img" aria-label="How a teleconnection works: a shift in the tropical Pacific changes the atmosphere, which changes rainfall and heat in your region."><defs><marker id="tc-ah-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="44" r="11"/><path class="tc-ico" d="M100 64 q10.5 -9 21 0 t21 0"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The Pacific shifts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">El Niño warms it,</tspan><tspan x="121" y="127">La Niña cools it</tspan></text><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M392 40 h26 a6 6 0 1 0 -6 -6"/><path class="tc-ico" d="M392 53 h34 a6 6 0 1 1 -6 6"/><path class="tc-ico" d="M392 66 h20"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · The atmosphere reacts</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">winds and storm</tspan><tspan x="410" y="127">tracks move</tspan></text><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M699 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="699" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Your region feels it</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">rainfall, drought</tspan><tspan x="699" y="127">and heat change</tspan></text><path class="tc-arrow" d="M242 76 H289" marker-end="url(#tc-ah-w)"/><path class="tc-arrow" d="M531 76 H578" marker-end="url(#tc-ah-w)"/></svg>
+          <svg class="narrow" viewBox="0 0 300 430" aria-hidden="true"><defs><marker id="tc-ah-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tc-head" d="M0 0 L10 5 L0 10 z"/></marker></defs><g transform="translate(29 -10)"><rect class="tc-zone" x="6" y="14" width="230" height="124" rx="8"/><circle class="tc-ico" cx="121" cy="44" r="11"/><path class="tc-ico" d="M100 64 q10.5 -9 21 0 t21 0"/><text class="tc-title" text-anchor="middle" x="121" y="92">1 · The Pacific shifts</text><text class="tc-sub" text-anchor="middle"><tspan x="121" y="111">El Niño warms it,</tspan><tspan x="121" y="127">La Niña cools it</tspan></text></g><g transform="translate(-260 140)"><rect class="tc-zone" x="295" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M392 40 h26 a6 6 0 1 0 -6 -6"/><path class="tc-ico" d="M392 53 h34 a6 6 0 1 1 -6 6"/><path class="tc-ico" d="M392 66 h20"/><text class="tc-title" text-anchor="middle" x="410" y="92">2 · The atmosphere reacts</text><text class="tc-sub" text-anchor="middle"><tspan x="410" y="111">winds and storm</tspan><tspan x="410" y="127">tracks move</tspan></text></g><g transform="translate(-549 290)"><rect class="tc-zone" x="584" y="14" width="230" height="124" rx="8"/><path class="tc-ico" d="M699 31 a13 13 0 0 1 13 13 c0 10 -13 23 -13 23 s-13 -13 -13 -23 a13 13 0 0 1 13 -13 z"/><circle class="tc-ico" cx="699" cy="44" r="4.6"/><text class="tc-title" text-anchor="middle" x="699" y="92">3 · Your region feels it</text><text class="tc-sub" text-anchor="middle"><tspan x="699" y="111">rainfall, drought</tspan><tspan x="699" y="127">and heat change</tspan></text></g><path class="tc-arrow" d="M150 130 V151" marker-end="url(#tc-ah-n)"/><path class="tc-arrow" d="M150 280 V301" marker-end="url(#tc-ah-n)"/></svg>
+        </div>
+        <figcaption><b>Fig. 2. How a teleconnection works.</b> A <strong>teleconnection</strong> is how a shift in the Pacific reaches regions far away.
+        The map above shows <strong>step 3</strong> for the phase and season you choose.</figcaption>
+      </figure>
+    </section>
+
     <section class="notes">
       <h2 class="h3">Notes</h2>
       <p><strong>What each hazard shows.</strong> <em>Wet</em> is the heaviest 10-day rainfall (Rx10day),
@@ -333,15 +320,16 @@
     </section>
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261125b"></script>
-  <script src="static/lib/d3-geo-projection.min.js?v=20261125b"></script>
+  <script src="static/lib/d3.min.js?v=20261126a"></script>
+  <script src="static/lib/d3-geo-projection.min.js?v=20261126a"></script>
   <!-- Must precede map_explorer.js: it defines window.ENSOSCOPE_DATA_BASE, which
        decides whether the heavy tiles come from the bucket or this origin. -->
-  <script src="static/js/data_base.js?v=20261125b"></script>
-  <script src="static/js/index_names.js?v=20261125b"></script>
-  <script src="static/js/forecast_signal.js?v=20261125b"></script>
-  <script src="static/js/ramps.js?v=20261125b"></script>
-  <script src="static/js/map_explorer.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
+  <script src="static/js/index_names.js?v=20261126a"></script>
+  <script src="static/js/forecast_signal.js?v=20261126a"></script>
+  <script src="static/js/ramps.js?v=20261126a"></script>
+  <script src="static/js/map_explorer.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

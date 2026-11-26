@@ -26,7 +26,7 @@
     if (!r.ok) throw new Error(`${p} -> ${r.status}`);
     return r.json();
   }
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>\x22]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const MON_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                     "October", "November", "December"];
@@ -57,17 +57,23 @@
       border: 1px solid var(--rule); border-radius: var(--r-ctl); background: var(--page); color: var(--ink); }
     .cp-chooser input:focus { outline: 2px solid var(--link); outline-offset: 1px; }
     .cp-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 2px var(--s3); max-height: 168px; overflow-y: auto; font-size: var(--fs-ui); }
+      gap: 2px var(--s3); font-size: var(--fs-ui); }      /* the whole list, no scroll box cutting a row (26 Nov 2026) */
     .cp-list a { display: block; padding: 4px 0; text-decoration: none; }
     .cp-list a:hover { text-decoration: underline; }
     .cp-list .cp-none { color: var(--muted); }
-    .cp-chooser.compact .cp-list { max-height: 106px; }
+    /* the Forecast page: one slim line, the search alone; matches appear as they are typed, the full list is on
+       Your country (Isma, 26 Nov 2026: "agree with Country search up top") */
+    .cp-chooser.compact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+    .cp-chooser.compact input { flex: 1 1 220px; max-width: 360px; min-height: 38px; padding: 7px 12px; }
+    .cp-chooser.compact .cp-all { font-size: var(--fs-ui); }
+    .cp-chooser.compact .cp-count, .cp-chooser.compact .cp-list { flex-basis: 100%; }
+    .cp-chooser.compact .cp-list:empty, .cp-chooser.compact .cp-count:empty { display: none; }
     .cp-count { font-size: var(--fs-sm); color: var(--muted); margin: 0; }
   .home-chooser-intro { margin: 0 0 var(--s2); font-size: var(--fs-ui); color: var(--ink); }`;
 
   // other names a reader may type for a country listed under a short label (QA, 18 Nov 2026)
   const ALIASES = {
-    usa: ["United States of America", "United States", "America", "US"], uk: ["United Kingdom", "Great Britain", "Britain", "England"],
+    usa: ["United States of America", "United States", "America", "US"],
     car: ["Central African Republic"], dr_congo: ["Democratic Republic of the Congo", "Congo", "DRC", "Zaire"],
     dominican_republic: ["Dominican Republic"], papua_new_guinea: ["Papua New Guinea", "PNG"],
     trinidad: ["Trinidad and Tobago", "Tobago"], south_korea: ["Republic of Korea", "Korea"],
@@ -94,18 +100,22 @@
     }
     const list = Object.values(S.countries).map(c => ({ id: c.id, label: c.label }))
       .sort((a, b) => a.label.localeCompare(b.label));
-    const sfx = opts && opts.compact ? "c" : "p";
-    el.innerHTML = `<div class="cp-chooser${opts && opts.compact ? " compact" : ""}">
+    const compact = !!(opts && opts.compact);
+    const sfx = compact ? "c" : "p";
+    // the count is the registry's (replay/index.json), never a number written here
+    el.innerHTML = `<div class="cp-chooser${compact ? " compact" : ""}">
         <label for="cp-search-${sfx}" class="cp-chooser-h">Choose your country</label>
         <input type="search" id="cp-search-${sfx}" placeholder="Type a country name" autocomplete="off">
+        ${compact ? `<a class="cp-all" href="country.html">All ${list.length} countries</a>` : ""}
         <p class="cp-count" aria-live="polite"></p>
         <ul class="cp-list"></ul>
       </div>`;
     const input = el.querySelector("input"), ul = el.querySelector("ul"), count = el.querySelector(".cp-count");
     const draw = () => {
       const q = input.value;
+      if (compact && !q.trim()) { count.textContent = ""; ul.innerHTML = ""; return; }   // the search alone until typed
       const hits = list.filter(c => matchCountry(c, q));
-      count.textContent = q.trim() ? `${hits.length} of ${list.length} countries` : `${list.length} countries: type a name or scroll the list`;
+      count.textContent = q.trim() ? `${hits.length} of ${list.length} countries` : `${list.length} countries: type a name or choose from the list`;
       ul.innerHTML = hits.map(c => `<li><a href="country.html?country=${c.id}" data-id="${c.id}">${esc(c.label)}</a></li>`).join("")
         || `<li class="cp-none">No country matches</li>`;
     };
@@ -139,6 +149,8 @@
     // the ENSO line is said once, in the strip under the header (25 Nov 2026), so this page does not repeat it
     const fcIdx = await getJSON("data/replay/forecast/index.json");
     S.init = fcIdx.init;
+    S.fcIdx = fcIdx;
+    if (window.ENSO_DS) window.ENSO_DS.stamp(document.getElementById("ds-stamp"), { issued: fcIdx.init });
     S.n6 = fcIdx.periods.find(p => p.id === "N6");
     S.indices = ORDER.filter(k => fcIdx.indices.includes(k));
     await mountChooser(document.getElementById("cp-chooser"), { onPick: id => pick(id, null, true) });
@@ -146,11 +158,17 @@
     window.ENSO_LINK.copyButton(document.getElementById("cp-title-row"));
     // which downloads exist, as Event replay reads it; no index: say nothing rather than link to a missing file
     S.packs = await getJSON("data/packs_index.json").catch(() => null);
+    // countries no longer covered: an old link to one says so (static/js/removed_countries.json, one list for site and builders)
+    S.removed = await getJSON("static/js/removed_countries.json").then(r => r.countries).catch(() => []);
+    // what tends to come next (enso_next.js): nothing printed when the file is not served
+    S.next = window.ENSO_NEXT ? await window.ENSO_NEXT.load() : null;
+    S.events = S.next ? await getJSON("data/replay/events.json").catch(() => null) : null;
     // Back steps through the countries chosen here (a history entry per country)
     window.addEventListener("popstate", () => openFromLink());
-    window.addEventListener("beforeprint", () => document.querySelectorAll("details.cp-block").forEach(d => {
+    const PRINT_OPEN = "details.cp-block, details.rp-fold, details.rp-outlook";   // every fold prints open
+    window.addEventListener("beforeprint", () => document.querySelectorAll(PRINT_OPEN).forEach(d => {
       d.dataset.wasOpen = d.open ? "1" : ""; d.open = true; }));
-    window.addEventListener("afterprint", () => document.querySelectorAll("details.cp-block").forEach(d => {
+    window.addEventListener("afterprint", () => document.querySelectorAll(PRINT_OPEN).forEach(d => {
       if (d.dataset.wasOpen !== "1") d.open = false; }));
     await openFromLink();
   }
@@ -162,7 +180,9 @@
     nf.hidden = true;
     if (st.country && S.countries[st.country]) await pick(st.country, st.region || null);
     else if (st.country) {
-      nf.textContent = `Country not found: "${st.country}". Choose it from the list.`;
+      const gone = (S.removed || []).find(c => c.id === st.country);
+      nf.textContent = gone ? `${gone.in_sentence} is no longer covered by ENSOscope.`
+                            : `Country not found: "${st.country}". Choose it from the list.`;
       nf.hidden = false;
     }
   }
@@ -205,8 +225,27 @@
     try { S.cal = await getJSON(`data/replay/calendars/${id}.json`); }
     catch (e) { if (!/-> 404$/.test(e.message)) throw e; S.calMissing = true; }
     drawMap();
+    drawAllRegions(id);
     const names = (regIdx.countries[id] || {}).regions || [];
     select(region && names.includes(region) ? region : null);
+  }
+
+  /** All regions: map and table, full width under the two columns: the regional forecast for every region, drawn by the
+   *  shared region_forecast.js from this page's own loaded files (moved from Event replay, 25 Nov 2026). Open on a
+   *  wide screen, closed on a phone, open and in view when a link names it (#cp-allregions). */
+  function drawAllRegions(id) {
+    const box = document.getElementById("rp-outlook");
+    if (!box || !window.ENSO_RFC) return;
+    const named = location.hash === "#cp-allregions";
+    if (!S.allSet) {
+      box.open = named || !window.matchMedia("(max-width: 900px)").matches;
+      S.allSet = true;
+    }
+    const st = { index: S.fcIdx, docs: S.docs, cmp: S.cmp, key: (S.rfc && S.rfc.key) || "pr_total", country: id,
+                 getJSON, admin: () => S.bounds && S.bounds.features && S.bounds.features.length ? S.bounds.features : null };
+    S.rfc = st;
+    window.ENSO_RFC.render(st);
+    if (named) box.scrollIntoView({ block: "start" });
   }
 
   /** The chooser folds to one line, "Kenya. Change country", once a country is chosen; null unfolds it. The
@@ -214,6 +253,31 @@
   function foldChooser(label) {
     const el = document.getElementById("cp-chooser");
     if (!el) return;
+    document.getElementById("cp-page").classList.toggle("cp-has-country", !!label);
+    if (document.documentElement.hasAttribute("data-ds")) {
+      // the design system's page: no folded bar; the chooser goes and "Change country" sits beside the name
+      const row = document.getElementById("cp-title-row");
+      let btn = row && row.querySelector(".cp-change");
+      if (row && !btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cp-change";
+        btn.textContent = "Change country";
+        btn.addEventListener("click", () => {
+          foldChooser(null);
+          el.scrollIntoView({ block: "start" });
+          const input = el.querySelector("input[type=search]");
+          if (input) input.focus();
+        });
+        document.getElementById("cp-where").after(btn);
+      }
+      el.hidden = !!label;
+      if (btn) btn.hidden = !label;
+      // the stamp under the country's name once it is the page title; back in the page head otherwise
+      const st = document.getElementById("ds-stamp"), head = document.querySelector("#cp-page > .page-head");
+      if (st && row && head) (label ? row.after(st) : head.append(st));
+      return;
+    }
     let bar = el.querySelector(".cp-picked-bar");
     if (!bar) {
       bar = document.createElement("p");
@@ -310,9 +374,14 @@
     const unit = unitName === "Whole country" ? doc.units_list.find(u => u.kind === "country")
                                               : doc.units_list.find(u => u.kind !== "country" && u.name === unitName);
     if (!unit) return { kind: "missing", text: "Not in this month's regional outlook" };
-    // WS1's served rule (the 50% rule, 25 Nov 2026): a region with no forecast is printed as served, ahead of no
-    // observed series and dry months, as in the packs
+    // WS1's served rules (Isma, 25 Nov 2026), printed as served, never decided here: a region without a forecast
+    // (too little of its own land in the forecast cells), heat that is rare in the window, a verdict withheld
+    // WS1 serves the sentence without the name ("most of the land ... lies in another country, so ..."): the page
+    // puts "<Region>: " before it
     if (unit.no_forecast && unit.no_forecast.text) return { kind: "state", served: true, text: unit.no_forecast.text };
+    const rare = (unit.rare || {})[pid];
+    if (rare && rare.text) return { kind: "state", served: true, text: rare.text };
+    if ((unit.verdict_withheld || {})[pid]) return { kind: "withheld", text: "", reasons: [] };
     if (unit.no_obs) return { kind: "state", text: "No forecast shown: no observation to check it against" };
     if ((unit.dry || []).includes(pid)) return { kind: "state", text: "Dry months: little rain falls then" };
     const lk = (unit.like || {})[pid];
@@ -334,13 +403,34 @@
     if (!skilful.length) return { kind: "noskill", text: "No skill shown" };
     const ls = Object.entries(leans);
     if (ls.length === 2 && ls[0][1] === ls[1][1])
-      return { kind: "both", side: ls[0][1], dir: dirOf(key, ls[0][1]), text: `Both models: ${w(ls[0][1])}`, reasons };
+      return { kind: "both", side: ls[0][1], dir: dirOf(key, ls[0][1]), text: `Both models: ${w(ls[0][1])}`, reasons,
+               head: cap(w(ls[0][1])), tag: "both models" };
     if (ls.length === 2) return { kind: "opposite", text: "The two models disagree", reasons };
     // a model with no skill shown here is named too, so "X only" never hides the other model
     for (const s of ["seas5", "mf9"]) if (!skilful.includes(s)) reasons.push(`${names[s]}: no skill shown here`);
     if (ls.length === 1)
-      return { kind: "one", side: ls[0][1], dir: dirOf(key, ls[0][1]), text: `${cap(w(ls[0][1]))} (${names[ls[0][0]]} only)`, reasons };
+      return { kind: "one", side: ls[0][1], dir: dirOf(key, ls[0][1]), text: `${cap(w(ls[0][1]))} (${names[ls[0][0]]} only)`, reasons,
+               head: cap(w(ls[0][1])), tag: `${names[ls[0][0]]} only` };
     return { kind: "none", text: "No lean", reasons };
+  }
+
+  /** Each model's lean in the glossary's words (G6, G7), for the small line under a headline: "leans wetter",
+   *  "no lean", "no skill shown". Keyed by the model's display name. */
+  function modelLeans(doc, key, unitName, pid) {
+    const unit = unitName === "Whole country" ? doc.units_list.find(u => u.kind === "country")
+                                              : doc.units_list.find(u => u.kind !== "country" && u.name === unitName);
+    const out = {};
+    if (!unit || !unit.v) return out;
+    const F = {};
+    doc.fields.forEach((f, i) => { F[f] = i; });
+    for (const [s, name] of [["seas5", "SEAS5"], ["mf9", "Météo-France"]]) {
+      const row = unit.v[s] && unit.v[s][pid];
+      if (!row) continue;
+      if (row[F.skill] !== 1) { out[name] = "no skill shown"; continue; }
+      const l = leanOf(row, F);
+      out[name] = l ? `leans ${LEAN_WORDS[key][l === "hi" ? 0 : 1]}` : "no lean";
+    }
+    return out;
   }
 
   const NOT_LIKE = "No forecast shown: the model grid does not match this area well enough";
@@ -511,9 +601,9 @@
       : `<p class="cp-empty">Past El Niño seasons for ${esc(label)} are not in this month's outlook tables`
         + (downloadsOf(S.country, S.packs).length ? `: see the One-page summary and the Full analysis (sheet "Past events").` : ".")
         + `</p>`;
-    // a region the served files give no forecast: one sentence in place of every block, never a skill word or a number
     const noFc = noForecastOf(S.docs, S.indices, name);
-    const groups = noFc ? `<p class="cp-empty cp-nofc">${esc(label)}: ${esc(noFc)}</p>` : GROUPS.map(([g, keys]) => {
+    const colhead = `<div class="cp-colhead" aria-hidden="true"><span></span><span>SEAS5</span><span>Météo-France</span></div>`;
+    const groups = noFc ? `<p class="cp-empty cp-nofc">${esc(label)}: ${esc(noFc)}</p>` : colhead + GROUPS.map(([g, keys]) => {
       const ks = keys.filter(k => S.indices.includes(k));
       if (!ks.length) return "";
       return `<div class="cp-group"><h4 class="cp-gh">${esc(g)}</h4>`
@@ -523,28 +613,36 @@
       + (S.region ? `&region=${encodeURIComponent(S.region)}` : "");
     const fcmap = `forecast_maps.html?var=fc_pr_total&lead=N6&country=${encodeURIComponent(S.country)}`;
     const dls = downloadsOf(S.country, S.packs);
-    const byWhat = {};
-    for (const d of dls) (byWhat[d.what] = byWhat[d.what] || []).push(d);
-    const dlHtml = dls.length
-      ? Object.entries(byWhat).map(([w, ds]) => `<li>${esc(w)}: ${ds.map(d => `<a href="${url(d.path)}">${d.fmt}</a>`).join(" · ")}</li>`).join("")
-      : `<li>No downloads for this country.</li>`;
     // the forecast first, then the season just past (Isma, 25 Nov 2026: "the forecast should appear more at forefront")
+    // The design system's page (docs/design/design_system_2026-11.md): the forecast as section 01 beside the map;
+    // the season just past, past El Niño seasons and the method as numbered sections below; downloads in the bar
+    // under the tiles; every section numbered and given its source tag by ds.js, never by this page
+    const fcH = document.getElementById("cp-fc-h");
+    if (fcH) fcH.textContent = "Forecast, all indices";   // the period is in the headline kicker, once
     box.innerHTML = `
-      <section class="cp-sec"><h3>Forecast, ${esc(S.n6.label)}</h3>
-        <p class="cp-sub">Issued ${esc(monthLong(S.init))}, for ${esc(label)}${S.region ? " (region)" : " as a whole"}.${noFc ? "" : `
+        <p class="cp-sub">For ${esc(label)}${S.region ? " (region)" : " as a whole"}.${noFc ? "" : `
           A verdict needs a model to lean: at least half its runs in one third and a past record of telling that
-          third apart. Each block opens to its detail.`}</p>${groups}</section>
-      <section class="cp-sec"><h3>Latest completed season (observed)</h3>${now}</section>
-      <section class="cp-sec"><h3>Past El Niño seasons</h3>${past}
-        <p class="cp-sub">${downloadsOf(S.country, S.packs).length ? `Season by season, for every region: Full analysis (Excel),
-          sheet "Past events"; every` : "Every"} past event charted month by month: Event replay.</p></section>
-      <section class="cp-sec"><h3>Downloads and method</h3>
+          third apart. Each block opens to its detail.`}</p>${groups}
+        <div class="enso-next" id="cp-next" hidden></div>`;
+    const before = document.getElementById("cp-before-ty"), after = document.getElementById("cp-after-ty");
+    if (before) before.innerHTML = `
+      <section class="cp-ds-sec" data-ds-section data-source="CHIRPS · ERA5"><h2>Latest completed season</h2>
+        <div class="card cp-ds-card">${now}</div></section>
+      <section class="cp-ds-sec" data-ds-section data-source="CHIRPS · ERA5"><h2>Past El Niño seasons</h2>
+        <div class="card cp-ds-card">${past}
+        ${downloadsOf(S.country, S.packs).length ? `<p class="cp-sub">Season by season, for every region: Full analysis (Excel),
+          sheet "Past events".</p>` : ""}
+        <p class="cp-replay"><a href="${replay}">Month by month, maps and reported disasters for ${esc(label)}: Event replay</a></p></div></section>`;
+    if (after) after.innerHTML = `
+      <section class="cp-ds-sec" data-ds-section data-source="ENSOscope"><h2>Method and links</h2>
         <ul class="cp-links">
-          <li><a href="${replay}">Open ${esc(label)} in Event replay</a></li>
           <li><a href="${fcmap}">The current forecast map for ${esc(S.countries[S.country].label)}</a></li>
-          ${dlHtml}
           <li><a href="methodology.html">How these numbers are made (Methodology)</a></li>
         </ul></section>`;
+    drawDs(card, label, season, dls);
+    // what tends to come next: the past record from the served file, with the La Niña seasons for this country
+    if (window.ENSO_NEXT) window.ENSO_NEXT.render(document.getElementById("cp-next"), S.next,
+      { country: { id: S.country, label: S.countries[S.country].label } }, S.events);
     box.querySelectorAll("details.cp-block").forEach(d => d.addEventListener("toggle", () => {
       if (d.open) S.open.add(d.dataset.key); else S.open.delete(d.dataset.key);
       writeLink();
@@ -563,25 +661,132 @@
     return null;
   }
 
+  /** The headline, the four tiles and the download bar (design system), from the served tables and series the page
+   *  already reads: the rainfall sentence or the rainfall cells, the two models' averages, the season just past and
+   *  past El Niño seasons. Nothing typed: a value that is not served leaves its tile out. */
+  function drawDs(card, label, season, dls) {
+    if (!window.ENSO_DS) return;
+    const DS = window.ENSO_DS;
+    const unitName = S.region || "Whole country";
+    const noFc = noForecastOf(S.docs, S.indices, unitName);
+    // each model's average as served ("136% of normal", "+1.1 °C"), split into its number and unit, the model named
+    // beside its own number (never "a · b" with the names elsewhere)
+    const byModel = k => {
+      const doc = S.docs[k];
+      if (!doc || (S.region && RAIN.has(k) && S.hidden[S.region])) return null;
+      if (verdict(doc, k, unitName, "N6").served) return null;
+      const d = modelDetail(doc, k, unitName, "N6", S.n6);
+      if (!d || !d.models || d.models.some(m => m.missing || !m.average)) return null;
+      // the skill gate of section 01: a model with no skill shown has no forecast described, so no number
+      const shown = d.models.filter(m => m.skill && m.skill.label !== "no skill shown");
+      if (!shown.length) return null;
+      const gated = d.models.filter(m => !shown.includes(m)).map(m => m.model);
+      return Object.assign(shown.map(m => {
+        const x = String(m.average).match(/^([+\u2212-]?\d+(?:\.\d+)?)\s*(.*)$/);
+        return { model: m.model, num: x ? x[1] : String(m.average), unit: x ? x[2] : "", skill: m.skill };
+      }), { gated });
+    };
+    // the lean in the glossary's words (lean, leans, no lean), from the served verdict
+    const leanSentence = (v, k) => {
+      if (!v) return "";
+      if (v.kind === "both") return `Both models lean ${LEAN_WORDS[k][v.side === "hi" ? 0 : 1]}.`;
+      if (v.kind === "one") return `Only ${v.tag.replace(/ only$/, "")} leans ${LEAN_WORDS[k][v.side === "hi" ? 0 : 1]}.`;
+      if (v.kind === "none") return "No lean from either model.";
+      if (v.kind === "opposite") return "The two models disagree.";
+      if (v.kind === "noskill") return "No skill shown for rainfall from either model, so no rainfall forecast is described.";
+      return v.text ? `${v.text.replace(/\.$/, "")}.` : "";
+    };
+    const rv = !noFc && S.docs.pr_total ? verdict(S.docs.pr_total, "pr_total", unitName, "N6") : null;
+    const rm = byModel("pr_total");
+    // the headline (Isma, 26 Nov 2026): the verdict in words, then ONE bold figure, the range of the models'
+    // averages; each model with its value and lean on the small line under it. Two models on both sides of normal
+    // give no range: the verdict alone, the values in the small line
+    const leans = rv && S.docs.pr_total ? modelLeans(S.docs.pr_total, "pr_total", unitName, "N6") : {};
+    const wet = rv && rv.side ? LEAN_WORDS.pr_total[rv.side === "hi" ? 0 : 1] : "";
+    const VERDICT = { both: `Both models lean ${wet}`, one: `One model leans ${wet}`, none: "No lean from either model",
+                      opposite: "The two models disagree" };
+    const rr = rm ? DS.range(rm.map(m => ({ model: m.model, value: `${m.num}%` })), 100) : null;
+    let text = null, models = null;
+    if (noFc) text = [`${label}: no forecast is shown.`];   // the served reason once, in section 01
+    else if (rv && VERDICT[rv.kind] && rm) {
+      text = rv.kind === "opposite" || rr.disagree ? [`${VERDICT[rv.kind]}.`] : [`${VERDICT[rv.kind]}: `, { b: rr.text }, " of normal."];
+      models = ["SEAS5", "Météo-France"].filter(n => leans[n]).map(n => {
+        const m = rm.find(x => x.model === n);
+        return { model: n, value: m ? `${m.num}%` : "", note: leans[n] };
+      }).map(x => (x.value ? x : { model: x.model, value: x.note }));
+    } else if (rv) text = [leanSentence(rv, "pr_total")];
+    // a statement once per page (design system 2.7): the period here, the issue month in the stamp, the numbers in
+    // the headline and not again in a tile
+    DS.headline(document.getElementById("ds-head"), text && { kicker: `Rainfall forecast, ${S.n6.label}`, text, models,
+      sub: noFc ? ["Section 01 gives the reason; the observed seasons are below."] : rv && rm ? ["The average of each model's runs, against the normal of past neutral years since 1982; each model's detail is in section 01."]
+        : ["Each index's forecast, model by model, is in section 01."] });
+    const sv = season ? seasonValue(S.series, "pr_total", unitName, season) : null;
+    const pastRain = card.sections.find(x => x.key === "pr_total" && x.past);
+    // a number only: a served state ("dry months: little rain falls then") is said in section 04, not as a tile
+    const pastVal = pastRain && pastRain.past && /^[+\u2212-]?\d/.test(String(pastRain.past.value || "")) ? String(pastRain.past.value) : null;
+    const pastLab = pastRain && pastRain.past && pastRain.past.label ? pastRain.past.label.replace(/^Past El Niño, /, "") : "";
+    const tm = byModel("tmax");
+    // each model's skill for rainfall over the period, shown even where no forecast is described
+    const rs = (() => {
+      const doc = S.docs.pr_total;
+      if (!doc || noFc || (S.region && S.hidden[S.region])) return null;
+      const d = modelDetail(doc, "pr_total", unitName, "N6", S.n6);
+      return d && d.models && d.models.every(m => !m.missing && m.skill && m.skill.r !== null) ? d.models : null;
+    })();
+    DS.tiles(document.getElementById("ds-tiles"), [
+      tm && { label: "Maximum temperature", values: tm.map(m => ({ model: m.model, value: m.num })), unit: tm[0].unit, normal: 0,
+              context: tm.gated.length ? [tm.gated.map(n => `${n}: no skill shown`).join("; ")] : null,
+              what: "difference from normal", period: S.n6.label, source: "forecast" },
+      rs && { label: "Rainfall skill", values: rs.map(m => ({ model: m.model, value: String(m.skill.r).replace(/^-/, "\u2212"), note: m.skill.label })),   // a true minus sign
+              what: "correlation with the rain observed", period: S.n6.label, source: "past forecasts" },
+      { label: "Latest completed season", value: sv && !sv.dry && sv.value ? String(sv.value).replace(/%.*$/, "") : null,
+        unit: "% of normal", what: "rain", period: S.cmp.season, source: "CHIRPS (observed)" },
+      { label: "Past El Niño seasons", value: pastVal ? pastVal.split(",")[0].replace(/%$/, "") : null, unit: "% of normal",
+        context: [pastVal && pastVal.includes(",") ? pastVal.slice(pastVal.indexOf(",") + 1).trim() : ""],
+        what: pastLab.includes(": ") ? `rain, ${pastLab.split(": ").slice(1).join(": ")}` : "rain",
+        period: pastLab.split(": ")[0], source: "CHIRPS" },
+    ]);
+    const bar = document.getElementById("ds-dl");
+    if (bar) {
+      const byWhat = {};
+      for (const d of dls) (byWhat[d.what] = byWhat[d.what] || []).push(d);
+      bar.className = "ds-dl";
+      bar.innerHTML = dls.length ? `<p class="sec-k ds-k">Downloads</p>` + Object.entries(byWhat).map(([w, ds]) =>
+        `<span>${esc(w)}: ${ds.map(d => `<a href="${url(d.path)}">${d.fmt}</a>`).join(" · ")}</span>`).join("") : "";
+      bar.hidden = !dls.length;
+    }
+    DS.sections(document.getElementById("cp-page"), document.getElementById("ds-chips"));
+  }
+
   function block(k, card) {
     const hidden = S.region && RAIN.has(k) && S.hidden[S.region];
     const sec = card.sections.find(s => s.key === k);
-    const det = hidden ? null : modelDetail(S.docs[k], k, S.region || "Whole country", "N6", S.n6);
     const v = hidden ? { kind: "state", text: `Not covered by CHIRPS (rain on ${hidden.n} of ${hidden.t} cells)` }
                      : verdict(S.docs[k], k, S.region || "Whole country", "N6");
+    // a served state (no forecast, heat rare then) shows no forecast numbers
+    const det = hidden || v.served ? null : modelDetail(S.docs[k], k, S.region || "Whole country", "N6", S.n6);
     const chip = v.dir ? `<span class="cp-chip ${v.dir}" title="${esc(v.dir)}">${v.side === "hi" ? "▲" : "▼"}</span>`
       : `<span class="cp-chip none" title="no lean">${v.kind === "none" ? "○" : "·"}</span>`;
     const val = m => m.missing ? "not served" : m.average || m.skill.label;
     const models = det && det.models ? det.models : null;
-    const cells = models ? models.map(m => `<span class="cp-mv"><i>${esc(m.model)}</i> ${esc(val(m))}</span>`).join("")
-                         : `<span class="cp-mv"></span><span class="cp-mv"></span>`;
-    // the skill words once per block, not in every line
-    let skn = (v.reasons || []).join("; ");
+    // the two values in two fixed columns under the section's column heads (SEAS5 | Météo-France), the model's
+    // name kept for screen readers only; a row without values keeps both columns, so every row has one structure
+    // a word in place of a number is muted, and left out where it only repeats the verdict ("No skill shown" once,
+    // not three times in one row); a row with no values at all lets its state line run the full width
+    const cell = m => {
+      const t = val(m), num = !m.missing && !!m.average;
+      const same = !num && t.toLowerCase() === String(v.text || "").toLowerCase();
+      return `<span class="cp-mv${num ? "" : " cp-mv-na"}">${same ? "" : `<span class="visually-hidden">${esc(m.model)}: </span>${esc(t)}`}</span>`;
+    };
+    const cells = models ? models.map(cell).join("") : "";
+    // the reason, then the skill words once per block on their own line (same order everywhere)
+    const why = (v.reasons || []).join("; ");
+    let skill = "";
     if (models) {
       const w = models.filter(m => m.skill && m.skill.label !== "no skill shown");
       const lab = [...new Set(w.map(m => m.skill.label))];
       const tr = w.some(m => m.skill.trend);
-      if (w.length) skn += (skn ? ". " : "") + (lab.length === 1 && w.length === 2 ? `Skill: both models, ${lab[0]}`
+      if (w.length) skill = (lab.length === 1 && w.length === 2 ? `Skill: both models, ${lab[0]}`
           : "Skill: " + w.map(m => `${m.model}, ${m.skill.label}`).join("; "))
         + (tr ? "; much of this skill comes from the warming trend" : "");
     }
@@ -616,8 +821,9 @@
       so no rain value is shown for this region. Heat values are unaffected.</p>`;
     return `<details class="cp-block" data-key="${k}"${S.open.has(k) ? " open" : ""}><summary>
         <span class="cp-bt">${chip}${esc(title(k))}</span>
-        <span class="cp-verdict">${esc(v.text)}</span>${cells}
-        ${skn ? `<span class="cp-skn">${esc(skn)}</span>` : ""}</summary><div class="cp-detail">${body}</div></details>`;
+        <span class="cp-verdict${v.kind === "state" || v.kind === "missing" ? " cp-state" : ""}${models ? "" : " cp-span"}">${esc(v.head || v.text)}${v.tag ? ` <span class="cp-tag">${esc(v.tag)}</span>` : ""}</span>${cells}
+        ${why || skill ? `<span class="cp-skn">${why ? `<span class="cp-why">${esc(why)}.</span>` : ""}${skill
+          ? `<span class="cp-skill">${esc(skill)}</span>` : ""}</span>` : ""}</summary><div class="cp-detail">${body}</div></details>`;
   }
   const SENT_WORD = { pr_total: "rainfall", tmax: "maximum temperature", heat_days: "heat-stress days",
                       dry_days: "dry days (under 1 mm)" };

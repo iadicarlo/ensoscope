@@ -45,36 +45,58 @@
     }
   }
 
+  // The menu, one list for every page (Isma, 25 Nov 2026): a dropdown only where it holds more than one page.
+  // Each entry names the body's data-page values it marks as current.
+  var MENU = [
+    { label: "Forecast", items: [["index.html", "ENSO forecast", "forecast"],
+                                 ["forecast_maps.html", "Forecast maps", "forecast_maps"]] },
+    { label: "Your country", href: "country.html", page: "country" },
+    { label: "Past events", href: "event_replay.html", page: "event_replay" },
+    { label: "Evidence", items: [["map_explorer.html", "Teleconnections", "map_explorer"],
+                                 ["hindcast_explorer.html", "Hindcasts", "hindcast_explorer"],
+                                 ["hindcast_skill.html", "Skill", "hindcast_skill"]] },
+    { label: "Guide", href: "guide.html", page: "guide" },
+    { label: "About", items: [["methodology.html", "Methodology and data", "methodology"],
+                              ["updates.html", "What's new", "updates"],
+                              ["about.html", "About and contact", "about"]] },
+  ];
+
+  function buildNav(nav, page) {
+    MENU.forEach(function (m) {
+      if (!m.items) {
+        var a = document.createElement("a");
+        a.href = m.href;
+        a.textContent = m.label;
+        if (m.page === page) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+        nav.appendChild(a);
+        return;
+      }
+      var here = m.items.some(function (it) { return it[2] === page; });
+      var dd = document.createElement("div");
+      dd.className = "nav-dropdown";
+      var t = document.createElement("span");
+      t.className = "nav-dropdown-toggle" + (here ? " active" : "");
+      t.textContent = m.label;
+      dd.appendChild(t);
+      var box = document.createElement("div");
+      box.className = "nav-dropdown-menu";
+      m.items.forEach(function (it) {
+        var a = document.createElement("a");
+        a.href = it[0];
+        a.textContent = it[1];
+        if (it[2] === page) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+        box.appendChild(a);
+      });
+      dd.appendChild(box);
+      nav.appendChild(dd);
+    });
+  }
+
   function injectChrome() {
     var headerInner = document.querySelector(".header-inner");
     var nav = headerInner ? headerInner.querySelector("nav") : null;
 
-    if (nav && !nav.querySelector('a[data-nav="guide"]')) {
-      var gl = document.createElement("a");
-      gl.href = "guide.html";
-      gl.textContent = "Guide";
-      gl.setAttribute("data-nav", "guide");
-      if (document.body.dataset.page === "guide") gl.classList.add("active");
-      // Order: Forecast, Guide, Event replay (Isma, 17 Oct 2026)
-      var replay = nav.querySelector('a[data-nav="event_replay"]');
-      nav.insertBefore(gl, replay || nav.children[1] || null);
-    }
-
-    if (nav && !nav.querySelector('.nav-dropdown[data-nav-group="about"]')) {
-      var page = document.body.dataset.page;
-      var isAbout = (page === "about" || page === "methodology" || page === "updates");
-      var dd = document.createElement("div");
-      dd.className = "nav-dropdown";
-      dd.setAttribute("data-nav-group", "about");
-      dd.innerHTML =
-        '<span class="nav-dropdown-toggle' + (isAbout ? " active" : "") + '" data-nav="about">About</span>' +
-        '<div class="nav-dropdown-menu">' +
-          '<a href="updates.html" data-nav-item="updates"' + (page === "updates" ? ' class="active"' : "") + ">What's new</a>" +
-          '<a href="about.html" data-nav-item="about_me"' + (page === "about" ? ' class="active"' : "") + ">About and contact</a>" +
-          '<a href="methodology.html" data-nav-item="methodology"' + (page === "methodology" ? ' class="active"' : "") + ">Methodology and data</a>" +
-        "</div>";
-      nav.appendChild(dd);
-    }
+    if (nav && !nav.children.length) buildNav(nav, document.body.dataset.page);
 
     if (headerInner && nav && !headerInner.querySelector(".nav-toggle")) {
       var btn = document.createElement("button");
@@ -88,6 +110,14 @@
         btn.setAttribute("aria-expanded", open ? "true" : "false");
       });
       headerInner.appendChild(btn);
+      // Escape closes the open menu and puts the focus back on its button.
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && headerInner.classList.contains("nav-open")) {
+          headerInner.classList.remove("nav-open");
+          btn.setAttribute("aria-expanded", "false");
+          btn.focus();
+        }
+      });
       nav.addEventListener("click", function (e) {
         if (e.target.tagName === "A") {
           headerInner.classList.remove("nav-open");
@@ -303,8 +333,10 @@
           }), labelOf));
         }
 
-        // 3. the ENSO forecast: class swatch and the sentence as a link
-        if (fc) {
+        // 3. the ENSO forecast: class swatch and the sentence as a link; left out on the design-system Forecast
+        //    page, whose headline is that forecast (a statement appears once per page, design system 2.7)
+        var fcPage = document.documentElement.hasAttribute("data-ds") && document.body.dataset.page === "forecast";
+        if (fc && !fcPage) {
           var a = emEl("a", "em-fc");
           a.href = fc.href || "index.html";
           var key = emEl("span", "em-key");

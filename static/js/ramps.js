@@ -143,6 +143,23 @@
     }
     return stops[stops.length - 1][1].slice();
   }
+  // Stepped scales (design system 2.8, Isma 26 Nov 2026): normal is the centre of a near-normal class in the ramp's
+  // middle tone; then m classes of one step on each side. Class k (1 to m) takes the ramp at
+  // t = 0.5 +/- (t0 + (k - 1) (0.5 - t0) / (m - 1)), so the first coloured class starts t0 from the middle and the last
+  // is the end colour. t0 and the most classes per side (mMax) are set so that, under normal, protan, deutan and
+  // tritan vision (CIEDE2000, Machado 2009), the first class is at least 8 from the middle and from its opposite and
+  // adjacent classes are at least 8 apart (scripts/analysis/design/palette_check.py proves it; the packs parse this).
+  var RAMP_CLASS = {
+    rain_anom: { t0: 0.18, mMax: 3 },
+    rain_anom_r: { t0: 0.18, mMax: 3 },
+    rain_cont: { t0: 0.15, mMax: 3 },
+    rain_cont_r: { t0: 0.15, mMax: 3 },
+    temp_anom: { t0: 0.17, mMax: 4 },
+    temp_anom_r: { t0: 0.17, mMax: 4 },
+    temp_cont: { t0: 0.08, mMax: 4 },
+    temp_cont_r: { t0: 0.08, mMax: 4 },
+  };
+  window.ENSO_RAMP_CLASS = RAMP_CLASS;
   window.ENSO_RAMPS = CMAPS;
   window.ENSO_RAMP_CSS = css;
   window.ENSO_RAMP_COLOR = color;

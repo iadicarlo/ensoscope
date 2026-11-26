@@ -12,7 +12,7 @@ const DATA_BASE = "data/forecast_maps/";
 // forecast vintage is never masked by a stale browser/CDN copy. Kept in sync
 // with app.js DATA_VERSION. Static basemaps (ne_*.geojson) never change and are
 // left unversioned, matching the app.js / map_explorer.js convention.
-const DATA_VERSION = "20261125b";
+const DATA_VERSION = "20261126a";
 function _dv(url) {
   return url + (url.indexOf("?") === -1 ? "?" : "&") + "v=" + DATA_VERSION;
 }
@@ -81,7 +81,7 @@ const VARIABLES = {
     filePrefix:  "ssta_L",
     manifestName: "ssta_manifest",
     vmin: -3, vmax: 3, cmap: "RdBu_r",
-    units: "sigma", label: "SSTA",
+    units: "sigma", label: "Sea surface temperature against normal",
     tileStyle: "sparse",
   },
   "pr_total_mm": {
@@ -123,23 +123,8 @@ const CMAPS = {
   // Rain: brown dry, green-blue wet, as on every other rainfall map of the site.
   "BrBG":   [[0,[140,81,10]],[0.25,[216,179,101]],[0.5,[245,245,245]],[0.75,[90,180,172]],[1,[1,102,94]]],
   "BrBG_r": [[0,[1,102,94]],[0.25,[90,180,172]],[0.5,[245,245,245]],[0.75,[216,179,101]],[1,[140,81,10]]],
-  "Blues": [
-    [0,   [247, 252, 253]],
-    [0.2, [204, 236, 230]],
-    [0.4, [102, 194, 164]],
-    [0.6, [65, 174, 118]],
-    [0.8, [35, 139, 69]],
-    [1,   [0, 68, 27]],
-  ],
-  // Drought colour ramp - pale cream → deep orange → dark red.
-  // CDD increases with dryness, so darker = worse.
-  "Oranges": [
-    [0,    [254, 245, 235]],
-    [0.25, [253, 208, 162]],
-    [0.5,  [253, 141, 60]],
-    [0.75, [217, 72, 1]],
-    [1,    [127, 39, 4]],
-  ],
+  // Blues and the drought ramp are the shared ones of ramps.js (design system 2.8, checklist item 19): this page
+  // once had its own "Blues" (a green ramp) and "Oranges"
 };
 
 // ── Regional forecast maps (build_region_forecast.py) ────────────────────────
@@ -173,7 +158,7 @@ async function _loadFcManifest() {
       + "and ERA5 (reanalysis), and shown as the average of the runs, as % of normal (rain) or difference from "
       + "normal, on the same normal as the observations. Colours show the forecast everywhere; how well each "
       + "model did in its past forecasts (" + (_fcManifest.hindcast || "1993-2025") + "), region by region, is "
-      + "in the tables on the <a href=\"event_replay.html\">Event replay</a> page. Dots: the models disagree "
+      + "in the table under All regions, map and table, on <a href=\"country.html\">Your country</a>. Dots: the models disagree "
       + "on the sign of the change from normal. Hatched: dry months for the rain indices.";
   }
   const sel = document.getElementById("fm-variable");
@@ -210,7 +195,7 @@ function _syncMenus() {
   }
   const cenLabel = document.querySelector('label[for="fm-centre"]');
   if (cenLabel && !cenLabel.dataset.orig) cenLabel.dataset.orig = cenLabel.textContent;
-  if (cenLabel) cenLabel.textContent = _isFc(_variable) ? "Model" : cenLabel.dataset.orig;
+  if (cenLabel) cenLabel.textContent = "Forecast model";
   if (_isFc(_variable)) {
     lead.innerHTML = _fcManifest.periods.map(p => `<option value="${p.id}">${p.label}`
       + `${p.id[0] === "N" ? ` (next ${p.id.slice(1)} months)` : ""}</option>`).join("");
@@ -247,6 +232,10 @@ let _landMaskGrid = null;   // array of arrays [ri][ci] → true if land
 // Build a d3 projection by name with sensible defaults for the current canvas.
 // Orthographic = globe (rotatable, back-face culling); Robinson = flat world
 // map (no globe; skip culling in _renderSparse when kind !== "orthographic").
+/** The map's centre longitude: the Pacific for sea surface temperature, Africa and Asia for the land variables
+ *  (CTO, 26 Nov 2026: the rain view opened on the empty Pacific). */
+function _centreLon() { return _variable === "ssta" ? 150 : 40; }
+
 function _buildProjection(kind) {
   let p;
   if (kind === "robinson") {
@@ -258,16 +247,16 @@ function _buildProjection(kind) {
       p = d3.geoEqualEarth();
       kind = "equalEarth";
     }
-    p.scale(_W / 5.1).translate([_W / 2, _H / 2]).rotate([-150, 0]);
+    p.scale(_W / 5.1).translate([_W / 2, _H / 2]).rotate([-_centreLon(), 0]);
   } else if (kind === "naturalEarth" && typeof d3.geoNaturalEarth1 === "function") {
-    p = d3.geoNaturalEarth1().scale(_W / 5.8).translate([_W / 2, _H / 2]).rotate([-150, 0]);
+    p = d3.geoNaturalEarth1().scale(_W / 5.8).translate([_W / 2, _H / 2]).rotate([-_centreLon(), 0]);
   } else {
     // orthographic (globe), default
     p = d3.geoOrthographic()
           .scale(_W / 2 - 10)
           .translate([_W / 2, _H / 2])
           .clipAngle(90)
-          .rotate([-150, -5]);
+          .rotate([-_centreLon(), -5]);
     kind = "orthographic";
   }
   _projectionKind = kind;
@@ -386,7 +375,9 @@ function _buildLandMaskGrid(lats, lons) {
 // daily-precipitation layers keep their own sequential ramps.
 function _cmapFor(spec) {
   const anomaly = spec.tileStyle === "fcmap" || _variable === "ssta";
-  return anomaly ? window.ENSO_RAMPS[window.ENSO_ANOMALY(spec.cmap, "continuous")] : (CMAPS[spec.cmap] || CMAP_RDBU_R);
+  const shared = { Oranges: "YlOrBr", Blues: "Blues" }[spec.cmap];
+  return anomaly ? window.ENSO_RAMPS[window.ENSO_ANOMALY(spec.cmap, "continuous")]
+    : (shared && window.ENSO_RAMPS[shared]) || CMAPS[spec.cmap] || CMAP_RDBU_R;
 }
 
 function _renderData() {
@@ -400,6 +391,7 @@ function _renderData() {
   const spec = VARIABLES[_variable];
   const cmap = _cmapFor(spec);
   const vmin = spec.vmin, vmax = spec.vmax;
+  _dsFrame();                                       // the headline and tiles follow the tile the map draws
 
   if (spec.tileStyle === "sparse") {
     // SSTA schema: tile = {lats, lons, ri, ci, v, va, scale, per_centre}
@@ -430,7 +422,7 @@ function _renderData() {
       va.push(have.length < 2 ? -1 : ((have[0] - ref) * (have[1] - ref) < 0 ? 50 : 100));
     }
     _renderSparse(gr, gc, gv, null, lats, lons, 1, -1, 1, "HATCH");   // dry months: the no-data look
-    _renderSparse(ri, ci, v, va, lats, lons, 1, spec.vmin, spec.vmax, cmap);
+    _renderSparse(ri, ci, v, va, lats, lons, 1, spec.vmin, spec.vmax, cmap, _fcTmap(tile));
   } else if (spec.tileStyle === "dense-daily") {
     // Daily precip tile: tile.{pr_total_mm|rx1day_mm} = {multi_model_median, per_centre_mean}
     const inner = tile[spec.innerKey];
@@ -456,7 +448,7 @@ function _renderData() {
 }
 
 let _hatch = null;
-function _renderSparse(ri, ci, v, va, lats, lons, scale, vmin, vmax, cmap) {
+function _renderSparse(ri, ci, v, va, lats, lons, scale, vmin, vmax, cmap, tmap) {
   // Shrink cells slightly (factor < 1) to avoid coastal overdraw on land.
   const dlat = lats.length > 1 ? Math.abs(lats[1] - lats[0]) : 1.0;
   const dlon = lons.length > 1 ? Math.abs(lons[1] - lons[0]) : 1.0;
@@ -499,7 +491,8 @@ function _renderSparse(ri, ci, v, va, lats, lons, scale, vmin, vmax, cmap) {
     }
 
     const val = v[idx] / scale;
-    const t = (val - vmin) / (vmax - vmin);
+    const t0 = (val - vmin) / (vmax - vmin);
+    const t = tmap ? tmap(t0) : t0;                        // tmap: the class of a stepped scale (ds.js stepT)
     const [R, G, B] = cmap === "HATCH" ? [0, 0, 0] : interpolateColor(cmap, t);
 
     const corners = [
@@ -650,7 +643,10 @@ function _updateStippleLegend() {
   const tile = _tiles[`${_variable}_L${_lead}`];
   const hasAgreement = _showStippling && _centre === "__multi" && tile
     && (_isFc(_variable) ? !!tile.per_centre : Array.isArray(tile.va) && tile.va.length > 0);
-  el.style.display = hasAgreement ? "flex" : "none";
+  el.innerHTML = window.ENSO_DS.keyHtml([{ glyphHtml: `<svg class="fm-dots" width="30" height="14" aria-hidden="true">`
+    + [6, 15, 24].map(x => `<circle cx="${x}" cy="7" r="1.3" fill="rgba(40,40,40,0.7)"></circle>`).join("") + `</svg>`,
+    label: "Dots: the models disagree on the sign of the anomaly." }]);
+  el.hidden = !hasAgreement;
 }
 
 // ── Colourbar ────────────────────────────────────────────────────────────────
@@ -723,10 +719,24 @@ function _fcPrint(v, rain, unit, qhalf) {
   return { text, within, dp };
 }
 
-/** Colour range for an outlook tile: rain 40 to 160 % of normal; the rest symmetric at
+/** The class map of the design system's stepped scale for an outlook tile (ds.js stepT), or null. */
+function _fcTmap(tile) {
+  const DS = window.ENSO_DS, spec = VARIABLES[_variable];
+  const sc = DS && tile && spec && DS.scale(spec.fcKey, ((tile.period || {}).months || [1]).length);
+  if (!sc || !sc.step) return null;
+  const ramp = window.ENSO_ANOMALY(spec.cmap, "continuous");
+  return t => DS.stepT(t, sc, ramp);
+}
+
+/** Colour range for an outlook tile: the design system's fixed scale per variable (ds.js SCALES; rain 25 to 175 %
+ *  of normal); without ds.js, rain 25 to 175 and the rest symmetric at
  *  the 98th percentile of the skilful cells, so one outlier does not wash the map out. */
 function _fcRange(tile) {
-  if (tile.rain) return [40, 160];
+  // the design system's one fixed scale per variable (ds.js SCALES), the same as Your country's map
+  const sc = window.ENSO_DS && tile && VARIABLES[_variable] && window.ENSO_DS.scale(VARIABLES[_variable].fcKey,
+    ((tile.period || {}).months || [1]).length);
+  if (sc) return [sc.offset - sc.vmax, sc.offset + sc.vmax];
+  if (tile.rain) return [25, 175];
   const vals = [];
   for (const s of Object.keys(tile.per_centre)) {
     const a = _fcField(tile.per_centre[s].anom);
@@ -736,6 +746,102 @@ function _fcRange(tile) {
   const top = vals.length ? vals[Math.floor(0.98 * (vals.length - 1))] : 1;
   const nice = [0.5, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100].find(x => x >= top) || top;
   return [-nice, nice];
+}
+
+// the glossary's lean words (G6), as on Your country
+const FM_LEAN = { pr_total: ["wetter", "drier"], rx10day: ["heavier downpours", "lighter downpours"],
+  cdd: ["longer dry spells", "shorter dry spells"], dry_days: ["more dry days", "fewer dry days"], tmax: ["warmer", "cooler"],
+  heat_days: ["more heat-stress days", "fewer heat-stress days"], utci_strong_days: ["more such days", "fewer such days"],
+  utci_vstrong_days: ["more such days", "fewer such days"], utci_extreme_days: ["more such days", "fewer such days"],
+  night_tropical: ["more such nights", "fewer such nights"], night_equatorial: ["more such nights", "fewer such nights"],
+  night_torrid: ["more such nights", "fewer such nights"] };
+const FM_NAME = { seas5: "SEAS5", mf9: "Météo-France" };
+
+/** The design system's frame for the map shown (headline with its one figure, four tiles), computed from the same
+ *  served tile the map draws, area-weighted by the cosine of latitude. Outlook maps: the share of the land with a
+ *  forecast where each model leans; sea surface temperature: the Niño 3.4 box and the tropical ocean. */
+function _dsFrame() {
+  const DS = window.ENSO_DS, spec = VARIABLES[_variable], tile = _tiles[`${_variable}_L${_lead}`];
+  if (!DS || !tile || !spec) return;
+  const pct = x => `${Math.round(100 * x)}%`;
+  const w = lat => Math.cos(lat * Math.PI / 180);
+  // the headline is the page title (once per page): the static title steps aside
+  const head = o => { DS.headline(document.getElementById("ds-head"), o); const h = document.getElementById("fm-h1"); if (h) h.hidden = true; };
+  if (spec.tileStyle === "fcmap" && _fcGrid && tile.per_centre) {
+    const lats = _fcGrid.lats, gri = _fcGrid.ri;
+    const dry = tile.rain_based && tile.dry ? _fcField(tile.dry) : null;
+    const words = FM_LEAN[spec.fcKey] || ["upper third", "lower third"];
+    const per = Object.keys(tile.per_centre).filter(c => tile.per_centre[c].lean).map(c => {
+      const lean = _fcField(tile.per_centre[c].lean), skill = tile.per_centre[c].skill ? _fcField(tile.per_centre[c].skill) : null;
+      const anom = _fcField(tile.per_centre[c].anom);
+      let tot = 0, any = 0, up = 0, lo = 0, sk = 0;
+      for (let i = 0; i < gri.length; i++) {
+        if (anom[i] === null || (dry && dry[i] !== null && dry[i] > 0.5)) continue;
+        const wt = w(lats[gri[i]]); tot += wt;
+        if (lean[i] > 0.5) { up += wt; any += wt; } else if (lean[i] < -0.5) { lo += wt; any += wt; }
+        if (skill && skill[i] > 0.5) sk += wt;
+      }
+      return tot ? { model: FM_NAME[c] || c, any: any / tot, up: up / tot, lo: lo / tot, sk: skill ? sk / tot : null } : null;
+    }).filter(Boolean);
+    if (!per.length) return;
+    const vals = k => per.map(m => ({ model: m.model, value: pct(m[k]) }));
+    const period = (tile.period || {}).label || "";
+    const name = spec.label.replace(/ vs normal$/, "");
+    head({ h1: true, kicker: `Forecast map · ${per.map(m => m.model).join(" and ")}`,
+      text: [`${name}, ${period}: each model leans one way over `, { b: DS.range(vals("any")).text }, " of the land it covers."],
+      models: vals("any"), sub: ["A lean: at least half of a model's runs in one third and a past record of picking that third out (glossary). Dry months are left out."] });
+    // where the two models disagree on the sign (the map's dots), from the two averages
+    let dis = null;
+    if (per.length === 2) {
+      const ref = tile.rain ? 100 : 0, a = Object.keys(tile.per_centre).map(c => _fcField(tile.per_centre[c].anom));
+      let tot = 0, d = 0;
+      for (let i = 0; i < gri.length; i++) {
+        if (a[0][i] === null || a[1][i] === null || (dry && dry[i] !== null && dry[i] > 0.5)) continue;
+        const wt = w(lats[gri[i]]); tot += wt;
+        if ((a[0][i] - ref) * (a[1][i] - ref) < 0) d += wt;
+      }
+      dis = tot ? d / tot : null;
+    }
+    DS.tiles(document.getElementById("ds-tiles"), [
+      { label: `Leans ${words[0]}`, values: vals("up"), what: "share of the land", period, source: "forecast" },
+      { label: `Leans ${words[1]}`, values: vals("lo"), what: "share of the land", period, source: "forecast" },
+      dis !== null && { label: "Models disagree on the sign", value: pct(dis), what: "share of the land (the dots)", period, source: "forecast" },
+      per.every(m => m.sk !== null) && { label: "Skill shown", values: vals("sk"), what: "share of the land", period, source: "past forecasts" },
+    ]);
+    return;
+  }
+  if (spec.tileStyle === "sparse" && tile.per_centre) {
+    const { lats, lons, scale } = tile;
+    const per = Object.keys(tile.per_centre).map(c => {
+      const pc = tile.per_centre[c];
+      let n34 = 0, n34w = 0, trop = 0, warm = 0, cool = 0;
+      for (let k = 0; k < pc.v.length; k++) {
+        const la = lats[pc.ri[k]], lo = (lons[pc.ci[k]] + 360) % 360, v = pc.v[k] / scale, wt = w(la);
+        if (Math.abs(la) <= 5 && lo >= 190 && lo <= 240) { n34 += v * wt; n34w += wt; }
+        if (Math.abs(la) <= 20) { trop += wt; if (v >= 1) warm += wt; if (v <= -1) cool += wt; }
+      }
+      return { model: FM_NAME[c] || c, n34: n34w ? n34 / n34w : null, warm: trop ? warm / trop : null, cool: trop ? cool / trop : null };
+    }).filter(m => m.n34 !== null);
+    if (!per.length) return;
+    const sg = v => `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(v).toFixed(1)}`;
+    const month = document.getElementById("fm-lead") ? document.getElementById("fm-lead").selectedOptions[0].textContent : "";
+    const n34 = per.map(m => ({ model: m.model, value: sg(m.n34) }));
+    const r = DS.range(n34, 0);
+    head({ h1: true, kicker: `Forecast map · ${per.map(m => m.model).join(" and ")}`,
+      text: r.disagree ? [`Sea surface temperature against normal, ${month}: the Niño 3.4 box is either side of normal.`]
+                       : [`Sea surface temperature against normal, ${month}: the Niño 3.4 box at `, { b: `${r.text} σ` }, "."],
+      models: n34, sub: ["Each model's average over the Niño 3.4 box (5°S to 5°N, 170°W to 120°W), in standard deviations of the map's own field (note 1), so not the strip's observed index."] });
+    DS.tiles(document.getElementById("ds-tiles"), [
+      { label: "Tropical ocean warm", values: per.map(m => ({ model: m.model, value: pct(m.warm) })), what: "share of 20°S to 20°N at +1 σ or more", period: month, source: "forecast" },
+      { label: "Tropical ocean cool", values: per.map(m => ({ model: m.model, value: pct(m.cool) })), what: "share of 20°S to 20°N at \u22121 σ or less", period: month, source: "forecast" },
+      (() => {                                       // the map's dots: where the models do not agree on the sign
+        if (!Array.isArray(tile.va) || !tile.va.length) return null;
+        let tot = 0, ag = 0;
+        tile.va.forEach((a, k) => { if (a < 0) return; const wt = w(lats[tile.ri[k]]); tot += wt; if (a >= 100) ag += wt; });
+        return tot ? { label: "Models agree on the sign", value: pct(ag / tot), what: "share of the ocean shown", period: month, source: "forecast" } : null;
+      })(),
+    ]);
+  }
 }
 
 function renderColorbar(vmin, vmax, units) {
@@ -749,8 +855,8 @@ function renderColorbar(vmin, vmax, units) {
       tile.meta = { units: spec.units, label: `${spec.label.replace(/ vs normal$/, "")}, ${p.label || ""}`
         + `${(p.id || "")[0] === "N" ? ` (next ${p.id.slice(1)} months)` : ""}: average of the runs, `
         + (tile.rain ? "% of normal (100 = normal)" : `difference from normal (${spec.units})`)
-        + ". Colours show the forecast everywhere; how well each model did in the past is in the tables on "
-        + "the Event replay page. Dots: the models disagree on the sign."
+        + ". Colours show the forecast everywhere; how well each model did in the past is in the table under "
+        + "All regions, map and table, on Your country. Dots: the models disagree on the sign."
         + (tile.rain_based ? " Hatched: dry months." : "") };
     }
   }
@@ -762,33 +868,28 @@ function renderColorbar(vmin, vmax, units) {
   const tile = _tiles[`${_variable}_L${_lead}`];
   const meta = (tile && tile.meta) || {};
   const uUnits = meta.units || units || spec.units || "";
-  const c = document.getElementById("fm-colorbar");
-  const W = c.offsetWidth || 360;
-  c.width = W;
-  const ctx = c.getContext("2d");
-  ctx.clearRect(0, 0, W, c.height);
-  for (let x = 0; x < W; x++) {
-    const [R,G,B] = interpolateColor(cmap, x/(W-1));
-    ctx.fillStyle = `rgb(${R},${G},${B})`;
-    ctx.fillRect(x, 0, 1, c.height);
-  }
-  // Ticks with a true minus and a sign on positives; the middle tick is 0 on a
-  // two-sided scale (100 for rain as % of normal).
-  const tick = v => (v < 0 ? "\u2212" : v > 0 && vmin < 0 ? "+" : "") + Math.abs(v).toFixed(Math.abs(v) === Math.floor(Math.abs(v)) ? 0 : 1);
-  document.getElementById("fm-cmin").textContent = tick(vmin);
-  document.getElementById("fm-cmax").textContent = tick(vmax);
-  const mid = document.getElementById("fm-cmid");
-  if (mid) mid.textContent = tick((vmin + vmax) / 2);
-  const title = document.getElementById("fm-cb-title");
-  if (title) {
-    // meta.label is the authoritative caption (it carries the valid month). For
-    // the SST field the unit is written out (spec 6.6): "(standard deviations)".
-    let txt = meta.label ? meta.label : `${spec.label} [${uUnits}]`;
-    if (_variable === "ssta") {
-      const month = String(meta.label || "").split(" - ")[1];
-      txt = `SSTA, variance-adjusted (standard deviations)${month ? ", " + month : ""}`;
-    }
-    title.textContent = txt;
+  // the shared colour bar (ds.js): a short title with the unit; the long explanation in the note under it
+  const rain = !!(tile && tile.rain);
+  let short = spec.tileStyle === "fcmap" && tile
+    ? `${spec.label.replace(/ vs normal$/, "")}, ${(tile.period || {}).label || ""}`
+    : _variable === "ssta" ? `Sea surface temperature against normal${String(meta.label || "").split(" - ")[1] ? ", " + String(meta.label).split(" - ")[1] : ""}`
+    : spec.label;
+  const unit = _variable === "ssta" ? "standard deviations" : rain ? "% of normal" : uUnits;
+  const plain = vmin >= 0;                       // a count or total: a plain range, not around zero
+  const tmap = spec.tileStyle === "fcmap" && tile ? _fcTmap(tile) : null;
+  const sc = tmap && window.ENSO_DS.scale(spec.fcKey, ((tile.period || {}).months || [1]).length);
+  window.ENSO_DS.colorbar(document.getElementById("fm-colorbar-wrap"), plain
+    ? { title: short, unit, min: vmin, max: vmax, color: t => interpolateColor(cmap, t) }
+    : { title: short, unit, vmax: (vmax - vmin) / 2, offset: (vmax + vmin) / 2, step: sc ? sc.step : undefined, near: sc ? sc.near : undefined,
+        color: t => interpolateColor(cmap, tmap ? tmap(t) : t) });
+  _dsFrame();
+  const note = document.getElementById("fm-cb-note");
+  if (note) {
+    // the dots are said once, in their key
+    const long = spec.tileStyle === "fcmap" && meta.label
+      ? meta.label.slice(meta.label.indexOf(": ") + 2).replace(/ Dots: [^.]*\./, "") : "";
+    note.textContent = long ? long[0].toUpperCase() + long.slice(1) : "";
+    note.hidden = !long;
   }
 }
 
@@ -878,9 +979,9 @@ async function init() {
   const mR = await fetch(_dv(DATA_BASE + `ssta_manifest_${_tag}.json`), {cache:"no-cache"});
   _manifest = await mR.json();
   const yy = _tag.slice(0,4), mm = _tag.slice(4,6);
-  metaEl.innerHTML =
-    `Init: <strong>${yy}-${mm}</strong> · ` +
-    `Centres (${_manifest.n_centres}): <strong>${_manifest.centres_included.join(", ")}</strong>`;
+  // the issue month is the stamp's and the models are named in the model menu: said once per page (2.7)
+  metaEl.innerHTML = "";
+  metaEl.hidden = true;
 
   // Label the lead dropdown from the manifest's per-lead valid month when present
   // (the build writes valid_months), falling back to L1 = init month. Either way
@@ -896,7 +997,7 @@ async function init() {
       let yr, mo;  // mo is 1..12
       if (_vm[L]) { const p = String(_vm[L]).split("-"); yr = +p[0]; mo = +p[1]; }
       else { const tot = (_iy * 12 + (_im - 1)) + (L - 1); yr = Math.floor(tot / 12); mo = (tot % 12) + 1; }
-      o.textContent = `L${L}: ${_MONTHS[mo - 1]} ${yr}`;
+      o.textContent = `${_MONTHS[mo - 1].slice(0, 3)} ${yr} (L${L})`;   // the design system's month label
     });
   }
 
@@ -904,7 +1005,7 @@ async function init() {
   const sel = document.getElementById("fm-centre");
   for (const c of _manifest.centres_included) {
     const opt = document.createElement("option");
-    opt.value = c; opt.textContent = c.toUpperCase();
+    opt.value = c; opt.textContent = ({ seas5: "SEAS5", mf9: "Météo-France" })[c] || c.toUpperCase();
     sel.appendChild(opt);
   }
 
@@ -921,10 +1022,17 @@ async function init() {
   if (link.model) _centre = link.model;
   _fmCountry = link.country || null;
   _syncMenus();
+  if (_variable !== "ssta" && !_fmCountry) {          // a land variable from the link: the map opens on land
+    _projection = _buildProjection(_projectionKind);
+    _pathGen = d3.geoPath(_projection);
+  }
   if (_isFc(_variable)) await loadTile(_variable, _lead).catch(err => console.warn(err));
   if (_fmCountry) await _turnToCountry(_fmCountry).catch(err => console.warn("no country outline", err));
-  const head = document.querySelector(".page-head .page-title");
-  if (head && window.ENSO_LINK) window.ENSO_LINK.copyButton(head, { after: true });
+  // Copy link beside the line under the title, as on Your country (the headline is redrawn with every choice, the
+  // stamp line under it is not)
+  const stampEl = document.getElementById("ds-stamp");
+  const head = stampEl || document.querySelector(".page-head .page-title");
+  if (head && window.ENSO_LINK) window.ENSO_LINK.copyButton(head, stampEl ? {} : { after: true });
   _writeFmLink();
 
   // Preload all SSTA leads for default variable (a linked regional forecast map loads its one period above)
@@ -947,8 +1055,15 @@ async function init() {
     _redraw();
   });
   document.getElementById("fm-variable").addEventListener("change", async e => {
+    const wasSea = _variable === "ssta";
     _variable = e.target.value;
     _syncMenus();
+    // sea to land or back: the map turns to the new centre, unless a country is chosen (it keeps that view)
+    if (wasSea !== (_variable === "ssta") && !_fmCountry) {
+      _projection = _buildProjection(_projectionKind);
+      _pathGen = d3.geoPath(_projection);
+      _renderSVG();
+    }
     if (_isFc(_variable)) await loadTile(_variable, _lead).catch(err => console.warn(err));
     else await preloadVariable(_variable);
     const s = VARIABLES[_variable];
@@ -1022,7 +1137,7 @@ function _attachCountryClicks() {
     const ll = _projection.invert([event.clientX - rect.left, event.clientY - rect.top]);
     if (!ll) return;
     const info = _fcCellInfo(ll[0], ll[1]);
-    _flashMapToast((info ? info + " " : "") + "Region by region detail for this forecast: Event replay, with "
-                   + "the country and the developing El Niño selected.");
+    _flashMapToast((info ? info + " " : "") + "Region by region detail for this forecast: Your country, "
+                   + "under All regions, map and table.");
   });
 }

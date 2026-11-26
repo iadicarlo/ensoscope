@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +7,8 @@
   <meta name="description" content="About ENSOscope and its author, Isma Abdelkader Di Carlo (PhD), Utrecht University: contact and code.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/about.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
   <style>
     /* About layout. Shared components live in style.css. */
     .contact-list { list-style: none; margin: 0; padding: 0; max-width: none; border-top: 1px solid var(--ink); }
@@ -15,27 +16,14 @@
     .contact-list li + li { border-top: var(--hair); }
     .contact-list strong { display: inline-block; min-width: 150px; color: var(--muted); font-weight: 400; }
   </style>
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body data-page="about">
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
@@ -44,6 +32,7 @@
       <p class="kicker">About</p>
       <h1 class="page-title">Isma Abdelkader Di Carlo (PhD)</h1>
       <p class="page-subtitle">Postdoctoral Researcher, climate variability and its impacts</p>
+      <p id="ds-stamp" hidden></p>
       <p class="page-meta">Utrecht University, The Netherlands</p>
     </div>
 
@@ -89,7 +78,8 @@
       </p>
     </section>
   </main>
+  <script src="static/js/ds.js?v=20261126a"></script>
 
-  <script src="static/js/site.js?v=20261125b"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
 </body>
 </html>

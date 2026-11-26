@@ -18,7 +18,7 @@
 (function () {
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const KIND_WORD = { rain: "rainy season", planting: "planting", harvest: "harvest", lean: "lean season" };
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>\x22]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const and = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
   // an area name the source writes in capitals reads as a name ("SOUTHERN, CENTRAL..." becomes "Southern, central...")
   const tidy = a => a && a === a.toUpperCase() && /[A-Z]{3}/.test(a) ? a[0] + a.slice(1).toLowerCase() : a;
@@ -219,6 +219,7 @@
       const s = document.createElement("style"); s.id = "ty-style"; s.textContent = CSS; document.head.appendChild(s);
     }
     const M = model(cal, region, opts);
+    const DS = document.documentElement.hasAttribute("data-ds") && window.ENSO_DS ? window.ENSO_DS : null;   // the shared key
     const head = `<span></span>` + M.months.map(mo => `<span class="ty-m${mo.fc ? " fc" : ""}${mo.now ? " now" : ""}">`
       + `<span class="ty-m3">${MON[mo.m]}</span><span class="ty-m1" aria-hidden="true">${MON[mo.m][0]}</span>`
       + `${mo.m === 0 ? `<b>${mo.y}</b>` : ""}</span>`).join("");
@@ -232,9 +233,12 @@
     el.innerHTML = (M.groups.length ? `<div class="ty-grid" role="img" aria-label="Typical year, ${esc(M.unit)}">${head}${body}</div>` : "")
       + M.notes.map(n => `<p class="ty-empty">${esc(n)}</p>`).join("")
       + (M.empty ? `<p class="ty-empty">${esc(M.empty)}</p>` : "")
-      + (M.groups.length ? `<p class="ty-legend">` + M.kinds.map(k => `<span><i class="ty-sw ${k}"></i>${LEG[k]}</span>`).join("")
+      + (M.groups.length ? (DS ? DS.keyHtml(M.kinds.map(k => ({ swatchClass: `ty-sw ${k}`, label: LEG[k] }))
+          .concat(M.fcLabel ? [{ swatchClass: "ty-sw fc", label: `forecast months, ${M.fcLabel}` }] : [],
+                  M.hasNow ? [{ swatchClass: "ty-sw now", label: "this month" }] : []))
+        : `<p class="ty-legend">` + M.kinds.map(k => `<span><i class="ty-sw ${k}"></i>${LEG[k]}</span>`).join("")
         + (M.fcLabel ? `<span><i class="ty-sw fc"></i>forecast months, ${esc(M.fcLabel)}</span>` : "")
-        + (M.hasNow ? `<span><i class="ty-sw now"></i>this month</span>` : "") + `</p>`
+        + (M.hasNow ? `<span><i class="ty-sw now"></i>this month</span>` : "") + `</p>`)
         + `<ul class="ty-src" aria-label="Sources">${M.sources.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "");
     return M;
   }

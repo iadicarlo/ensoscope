@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ds>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,8 +7,10 @@
   <meta name="description" content="Replay a past El Niño or La Niña month by month for any country: sea surface temperature, rainfall, drought and heat, against every other observed event.">
   <link rel="canonical" href="https://iadicarlo.org/ensoscope/event_replay.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="stylesheet" href="static/css/style.css?v=20261125b">
-  <link rel="icon" type="image/png" href="favicon.png?v=20261125b">
+  <link rel="stylesheet" href="static/css/style.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/ds.css?v=20261126a">
+  <link rel="stylesheet" href="static/css/region_forecast.css?v=20261126a">
+  <link rel="icon" type="image/png" href="favicon.png?v=20261126a">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
     /* Event replay page layout. Shared components (cards, key boxes, tables,
@@ -31,31 +33,26 @@
     .rp-sec { margin: 44px 0 0; scroll-margin-top: calc(var(--hdr-h, 0px) + 56px); }
     .rp-sec:first-of-type { margin-top: var(--s3); }
     #sec-notes .notes > h2 { display: none; }        /* the section heading names it once */
-    .rp-sec-k { margin: 0; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .rp-sec-k { margin: 0; }     /* the look is the site's section kicker, .sec-k in style.css */
     .rp-sec-h { margin: 2px 0 6px; font-size: 1.35rem; line-height: var(--lh-tight); }
     .rp-notes { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
     .rp-take { margin: 0 0 var(--s3); font-size: var(--fs-body); color: var(--ink); max-width: 62rem; }
-    details.rp-fold { margin: var(--s2) 0 var(--s3); border-top: 1px solid var(--hairline); }
-    details.rp-fold > summary { cursor: pointer; padding: 8px 0; color: var(--link); font-size: var(--fs-ui); }
-    details.rp-fold > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-    #rp-ty { padding: var(--s3) var(--s4); }
     /* a div with role="navigation", not a nav element: the site's mobile rules for nav are the header's menu */
     @media (max-width: 600px) {
       .rp-secnav { flex-wrap: nowrap; overflow-x: auto; gap: var(--s3); font-size: var(--fs-sm); padding: 8px 0;
         scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .rp-secnav::-webkit-scrollbar { display: none; }
-      #rp-ty { padding: var(--s3); }
     }
     @media print {
-      .rp-secnav, details.rp-fold > summary { display: none; }
+      .rp-secnav { display: none; }
       .rp-sec { margin-top: var(--s4); break-inside: auto; }
     }
 
     /* Controls card */
     .rp-controls { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: flex-end; }
     .rp-ctrl { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; max-width: 100%; }
-    .rp-ctrl label, .rp-zc-ctrl label { font-size: var(--fs-sm); color: var(--muted); }
-    .rp-ctrl select, .rp-zc-ctrl select, .rp-map-var select {
+    .rp-ctrl label { font-size: var(--fs-sm); color: var(--muted); }
+    .rp-ctrl select, .rp-map-var select {
       font: inherit; font-size: var(--fs-ui); color: var(--ink);
       background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235F6B76' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center;
       border: 1px solid var(--rule); border-radius: var(--r-ctl);
@@ -63,12 +60,12 @@
       appearance: none; -webkit-appearance: none; cursor: pointer;
     }
     .rp-ctrl select { min-width: 210px; max-width: 100%; }
-    .rp-zc-ctrl select { max-width: 280px; }
-    .rp-ctrl select:hover, .rp-zc-ctrl select:hover, .rp-map-var select:hover { border-color: var(--ink); }
+    .rp-ctrl select:hover, .rp-map-var select:hover { border-color: var(--ink); }
     /* Numbered steps: country, downloads, event */
     .rp-step + .rp-step { margin-top: var(--s5); padding-top: var(--s4); border-top: var(--hair); }
     .rp-step-h { font-size: var(--fs-h3); font-weight: 600; color: var(--ink); margin: 0 0 var(--s3); }
     .rp-step-h label { color: inherit; font-size: inherit; }
+    .rp-removed { margin: var(--s2) 0 0; color: var(--ink); }
     .rp-empty span { display: block; }
     .rp-dl-langs { display: block; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
     .rp-pack-lang { display: inline; margin-right: var(--s3); white-space: nowrap; }
@@ -78,7 +75,7 @@
     .rp-empty { padding: var(--s6) var(--s4); text-align: center; color: var(--muted); font-size: var(--fs-ui); }
     .rp-empty strong { display: block; font-size: var(--fs-h3); color: var(--ink); margin-bottom: var(--s2); }
 
-    /* Fig. 1: the world map */
+    /* Fig. 2: the world map */
     .rp-mapwrap { position: relative; background: var(--map-ocean); overflow: hidden; }   /* the ocean, as on Teleconnections */
     #rp-map-canvas { position: absolute; inset: 0; width: 100%; height: 330px; }
     #rp-map { display: block; width: 100%; height: 330px; position: relative; cursor: grab; }
@@ -100,18 +97,13 @@
       font-variant-numeric: tabular-nums; max-width: 60%; }
 
     /* Colour bars, each inside a key box under the map(s) it serves */
-    .rp-colorbar, .rp-panel-cb { width: 300px; max-width: 100%; }
-    .rp-cb-title, .rp-cb-cap { font-size: var(--fs-sm); color: var(--ink); margin-bottom: 2px; }
-    #rp-cb-bar, .rp-panel-cb canvas { width: 100%; height: 10px; display: block; }
-    /* Ticks sit at the value they name, not spread evenly. */
-    .rp-cb-ticks { position: relative; height: 1.3em; font-size: var(--fs-xs); color: var(--tick);
-      margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .rp-cb-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .rp-colorbar { width: 300px; max-width: 100%; }
+    .rp-cb-title { font-size: var(--fs-sm); color: var(--ink); margin-bottom: 2px; }
+    #rp-cb-bar { width: 100%; height: 10px; display: block; }
 
-    /* Fig. 2: two country panels, equal width, on ONE shared colour scale.
+    /* Fig. 3: two country panels, equal width, on ONE shared colour scale.
        Equal width matters: unequal panels make one anomaly look different. */
     .rp-zoom-head { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: flex-end; margin: 0 0 var(--s4); }
-    .rp-zc-ctrl { display: flex; flex-direction: column; gap: var(--s1); }
     .rp-zc-month { flex: 1; min-width: 260px; }
     .rp-zc-month input[type=range] { width: 100%; accent-color: var(--link); margin: var(--s1) 0; min-height: 24px; }
     /* Fixed height so the row does not jump between "Whole window" and a date. */
@@ -120,21 +112,11 @@
     .rp-zoom-map { min-width: 0; }
     .rp-zoom-map .panel-head { margin-bottom: var(--s2); }
     .rp-zoom-map h3 { font-size: 15px; font-weight: 400; color: var(--ink); margin: 0; }
-    .rp-zoomwrap { position: relative; height: 250px; background: var(--neighbour); overflow: hidden; }
     #rp-zoom-canvas, #rp-zoom-canvas-b { position: absolute; inset: 0; width: 100%; height: 250px; }
     #rp-zoom-svg, #rp-zoom-svg-b { display: block; width: 100%; height: 250px; position: relative; }
     .rp-zoom-empty { font-size: 12px; fill: var(--muted); }
-    /* Neighbours thin, the selected country heavy: the data is clipped to it. */
-    .rp-zc { fill: none; stroke: var(--ink); stroke-opacity: .4; stroke-width: .5px; vector-effect: non-scaling-stroke; }
-    .rp-zc-sel { stroke: var(--ink); stroke-opacity: 1; stroke-width: 1.5px; }
-    /* Admin-1 divisions: enough to find a table row on the map, not enough to compete. */
-    .rp-zr { fill: transparent; stroke: var(--ink); stroke-opacity: .55; stroke-width: .6px; stroke-dasharray: 2 1.6;
-      vector-effect: non-scaling-stroke; cursor: pointer; }
-    .rp-zr:hover { stroke-opacity: 1; stroke-width: 1.4px; }
-    .rp-zr-on { stroke: var(--ink); stroke-opacity: 1; stroke-width: 2px; stroke-dasharray: none; }
     .rp-zoomwrap .rp-readout { bottom: 6px; left: 6px; }
     .rp-readout-q { display: block; color: var(--muted); font-size: var(--fs-xs); }   /* the store's rounding, one line */
-    #rp-zoom-cb-b { display: none !important; }   /* one shared scale, one bar, in the key */
 
     /* The area the charts below describe, when a region is selected */
     .rp-region-banner { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap;
@@ -143,31 +125,6 @@
     .rp-region-banner button { font: inherit; font-size: var(--fs-ui); font-weight: 600; min-height: 36px;
       padding: 4px 12px; border: 1px solid var(--rule); border-radius: var(--r-ctl); background: var(--page); color: var(--ink); cursor: pointer; }
 
-    /* Sub-national tables and the regional forecast block */
-    .rp-regions { margin: var(--s5) 0 0; border-top: 1px solid var(--ink); }
-    .rp-regions > summary { cursor: pointer; padding: var(--s3) 0; font-weight: 600; font-size: var(--fs-h3);
-      color: var(--ink); list-style: revert; min-height: 40px; }
-    .rp-regions-body { padding: 0 0 var(--s3); }
-    #rp-regions-note, #rp-outlook-intro { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; margin: 0 0 var(--s3); max-width: none; }
-    .rp-regions-tablewrap { max-height: 340px; overflow: auto; }
-    .rp-regions-table { border-collapse: collapse; width: 100%; font-size: var(--fs-ui); line-height: var(--lh-tight);
-      border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
-    .rp-regions-table th { position: sticky; top: 0; z-index: 1; background: var(--page); text-align: right;
-      padding: 7px var(--s3); border-bottom: 1px solid var(--rule); font-weight: 600; color: var(--ink); white-space: nowrap; vertical-align: bottom; }
-    .rp-regions-table th:first-child { text-align: left; padding-left: 0; }
-    .rp-regions-table td { padding: 6px var(--s3); text-align: right; white-space: nowrap; }
-    .rp-regions-table tr + tr td { border-top: var(--hair); }
-    .rp-regions-table td:first-child { text-align: left; padding-left: 0; }
-    .rp-ol-table th, .rp-ol-table td { text-align: left !important; vertical-align: top; white-space: normal; }
-    .rp-ol-table td { min-width: 7.5rem; }
-    .rp-ol-table td.na { color: var(--muted); }
-    /* Direction tints, light, with the words in the cell carrying the meaning */
-    .rp-ol-table td.wet  { background: color-mix(in srgb, var(--wet) 12%, var(--page)); }
-    .rp-ol-table td.dry  { background: color-mix(in srgb, var(--dry) 12%, var(--page)); }
-    .rp-ol-table td.hot  { background: color-mix(in srgb, var(--en-strong) 10%, var(--page)); }
-    .rp-ol-table td.cool { background: color-mix(in srgb, var(--ln-strong) 10%, var(--page)); }
-    .rp-ol-tabs { margin: var(--s3) 0; }
-    .rp-ol-sent { margin: 0 0 var(--s3) 1.2em; padding: 0; font-size: var(--fs-ui); line-height: 1.5; max-width: none; }
     /* Seasonal calendar strip under the rainfall chart (event_replay.js, _layoutCalendar):
        thin, low contrast, labels above each row. Rainy season in the wet tint (teal means
        wetter on every page), planting and harvest a light ink tint, lean season a darker one,
@@ -183,26 +140,7 @@
     .rp-cal-lab { position: absolute; top: -15px; font-size: 11px; line-height: 14px; color: var(--muted); white-space: nowrap; }
     .rp-cal-src { font-size: var(--fs-xs); color: var(--muted); margin: 6px 0 0; }
     @media print { .rp-cal-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-    .rp-ol-mapbox { max-width: 540px; margin: var(--s3) 0 var(--s4); }
-    #rp-ol-canvas { position: absolute; inset: 0; width: 100%; height: 250px; }
-    #rp-ol-svg { display: block; width: 100%; height: 250px; position: relative; }
-    .rp-ol-mapbar { display: flex; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s2); }
-    /* The period names are long ("Nov 2026 to Jan 2027 (next 3 months)"): these two
-       selects take the width their text needs, up to the bar, and wrap below it. */
-    .rp-ol-mapbar .rp-zc-ctrl { min-width: 0; max-width: 100%; }
-    .rp-ol-mapbar .rp-zc-ctrl select { max-width: 100%; }
-    .rp-ol-mapnote { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; margin: var(--s2) 0 0; }
     .rp-rg-na { color: var(--muted); }
-    /* Range column, as in Fig 1 d of the paper */
-    /* The range column keeps its 170 px scale whole and the same right padding as the
-       other cells, so the scale's end label never meets the card edge. */
-    .rp-ol-table .rp-ol-rng { min-width: 0; width: auto; padding-right: var(--s3); }
-    .rp-ol-axis, .rp-ol-range { min-width: 170px; }
-    .rp-ol-table th.rp-ol-rng { vertical-align: bottom; }
-    .rp-ol-axis text { font-size: 12px; fill: var(--tick); font-variant-numeric: tabular-nums; }
-    .rp-ol-axis line { stroke: var(--axis); stroke-width: 1; }
-    .rp-ol-range { display: block; }
-    .rp-ol-range .ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
     /* The spread sits with its value but must not compete with it. */
     .rp-rg-sd { color: var(--muted); font-weight: 400; font-size: .92em; }
 
@@ -226,6 +164,7 @@
     .rp-hover { min-height: calc(2 * 1.35em); margin: var(--s1) 0 0; font-size: var(--fs-xs); line-height: 1.35; color: var(--ink); }
     .rp-hover b { margin-right: var(--s2); }
     #rp-modal-wrap[hidden] + .rp-hover { display: none; }   /* the disasters figure in the dialog has no canvas */
+    .rp-dry-key { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--muted); }
     .rp-hover-i { display: inline-block; margin-right: var(--s3); white-space: nowrap; }
     .rp-hover-i i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: baseline; }
     .rp-wide .rp-canvas-wrap { height: 280px; }
@@ -255,7 +194,7 @@
     .rp-lg { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
     .rp-lg i { display: inline-block; width: 22px; height: 0; border-top-style: solid; flex: none; }
 
-    /* Fig. 4: reported disasters and outbreaks. Markers say THAT something was
+    /* Fig. 8: reported disasters and outbreaks. Markers say THAT something was
        recorded and WHEN, never how big: EM-DAT's casualty figures reflect
        reporting capacity as much as severity. See build_impact_timeline.py. */
     .rp-imp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s2); }
@@ -299,6 +238,9 @@
     .rp-modal-fig .rp-imp-list { max-height: 34vh; }
     .rp-imp-swatch { width: 22px; height: 12px; flex: none; display: inline-block; background: var(--grid); border: 1px solid var(--rule); }
     .rp-imp-legend { margin-top: var(--s3); }
+    /* design system: the jump chips are this page's section menu and stay in view, as the old one did */
+    :root[data-ds] #rp-secnav { display: none; }
+    :root[data-ds] #ds-chips { position: sticky; top: 0; z-index: 5; background: var(--page); padding: var(--s2) 0; margin-bottom: var(--s3); }
     .rp-imp-key { display: inline-flex; align-items: center; gap: var(--s2); }
     .rp-imp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--ink)); display: inline-block; flex: none; }
     .rp-imp-dot.mk-up   { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 11px; height: 10px; }
@@ -327,7 +269,6 @@
     @media (max-width: 760px) { .rp-zoom { grid-template-columns: 1fr; } }
     @media (max-width: 600px) {
       .rp-ctrl, .rp-ctrl select { width: 100%; min-width: 0; }
-      .rp-zc-ctrl, .rp-zc-ctrl select { width: 100%; max-width: none; }
       .rp-map-var { position: static; padding: var(--s2) var(--s2) 0; }
       .rp-map-var select { width: 100%; max-width: none; }
       .rp-canvas-wrap, .rp-wide .rp-canvas-wrap { height: 230px; }
@@ -379,45 +320,36 @@
 
   <header>
     <div class="header-inner">
-      <a class="site-title" href="index.html"><img src="favicon.png?v=20261125b" class="site-logo" alt=""><span>ENSO</span>scope</a>
-      <nav>
-        <div class="nav-dropdown">
-          <span class="nav-dropdown-toggle" data-nav="forecast">Forecast</span>
-          <div class="nav-dropdown-menu">
-            <a href="index.html" data-nav-item="forecast_enso">ENSO</a>
-            <a href="forecast_maps.html" data-nav-item="forecast_maps">Maps</a>
-          </div>
-        </div>
-        <a href="country.html" data-nav="country">Your country</a>
-        <a href="event_replay.html" data-nav="event_replay" class="active">Event replay</a>
-        <a href="map_explorer.html" data-nav="map_explorer">Teleconnections</a>
-        <a href="hindcast_explorer.html" data-nav="hindcasts">Hindcasts</a>
-        <a href="hindcast_skill.html" data-nav="skill">Skill</a>
-      </nav>
+      <a class="site-title" href="index.html"><img src="favicon.png?v=20261126a" class="site-logo" alt=""><span>ENSO</span>scope</a>
+      <nav aria-label="Main"></nav>
     </div>
   </header>
 
   <main>
     <div class="page-head" style="padding-top:0">
-      <p class="kicker">Event replay</p>
       <h1 class="page-title" id="rp-h1">Event replay</h1>
+      <!-- the frame (design system): headline with its number, four tiles, from the served series -->
+      <div id="ds-head" hidden></div>
       <p class="page-subtitle">How an El Niño or La Niña unfolded month by month in one country, against every other observed event.</p>
+      <p id="ds-stamp" hidden></p>
+      <div id="ds-tiles" hidden></div>
+      <ul id="ds-chips" hidden></ul>
     </div>
 
 
     <!-- The reader's order, forecast first (Isma, 25 Nov 2026; the regional forecast sat after about 6,000 px): who
-         and where; the forecast; a normal year; the El Niño now; maps; rain and drought; heat; past events; notes.
+         and where; the forecast; the El Niño now; maps; rain and drought; heat; past events; notes. The typical year
+         and the downloads are on Your country (one entry, two depths, 25 Nov 2026).
          The downloads still follow the order of 18 Nov (forecast after heat) until Isma decides. The menu
          stays in view; a section the chosen country cannot fill hides with its link. -->
     <div class="rp-secnav" id="rp-secnav" role="navigation" aria-label="Sections of this page">
-      <a href="#sec-country">Country</a><a href="#sec-fc">Forecast</a><a href="#sec-year">Typical year</a>
+      <a href="#sec-country">Country</a><a href="#sec-fc">Forecast</a>
       <a href="#sec-enso" id="nav-enso">The El Niño</a><a href="#sec-maps">Maps</a><a href="#sec-rain">Rain and drought</a>
       <a href="#sec-heat">Heat</a><a href="#sec-past">Past events</a><a href="#sec-notes">Notes</a>
     </div>
 
-    <section class="rp-sec" id="sec-country" aria-labelledby="sec-country-h">
-      <p class="rp-sec-k">Who and where</p>
-      <h2 class="rp-sec-h" id="sec-country-h">Country and downloads</h2>
+    <section class="rp-sec" id="sec-country" aria-labelledby="sec-country-h" data-ds-section>
+      <h2 class="rp-sec-h" id="sec-country-h">Country and event</h2>
       <p class="rp-take" id="take-country" hidden></p>
       <details class="rp-fold" id="fold-howto"><summary>How to read this page</summary>
     <p class="callout howto"><b>How to read this page.</b> The faint grey lines behind each chart are every other observed event of the same
@@ -438,36 +370,14 @@
             <button type="button" id="rp-map-toggle" class="btn">Pick on map</button>
           </div>
         </div>
+        <p class="rp-removed" id="rp-removed" role="status" hidden></p>
       </div>
-      <div class="rp-step rp-ctrl rp-downloads">
-        <h2 class="rp-step-h">2. Download</h2>
-        <p class="source" id="rp-downloads-wait">The downloads for the country appear here once it is chosen.</p>
-        <div class="downloads rp-pack" id="rp-downloads" hidden>
-          <div class="dl"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M10 1.5h20v29" fill="none" style="stroke:var(--ink)" stroke-width="1.1"/><path d="M7 4.5h20v29" fill="none" style="stroke:var(--ink)" stroke-width="1.1"/><path d="M4 7.5h20v31H4z" fill="#fff" style="stroke:var(--ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 14h12M8 18h12M8 22h12M8 26h8" style="stroke:var(--axis)" stroke-width="1"/></svg><span><b class="rp-pack-tier" title="For hospital and field teams">One-page summary</b><span class="rp-dl-langs"><span class="rp-pack-lang" data-l="en"><span class="rp-pack-lname">English</span>
-              <a id="rp-sum-pdf" class="rp-btn" target="_blank" rel="noopener"
-                 title="One-page summary, for hospital and field teams: the coming months, a region table and maps (PDF, one A4 page)">PDF</a>
-              <a id="rp-sum-xlsx" class="rp-btn" rel="noopener"
-                 title="The same one-page summary as an Excel page, to copy the numbers">Excel</a></span>
-            <span class="rp-pack-lang" data-l="fr" hidden><span class="rp-pack-lname" lang="fr">Français</span>
-              <a id="rp-sum-fr-pdf" class="rp-btn" target="_blank" rel="noopener" lang="fr"
-                 title="Synthèse en une page, pour les équipes de terrain et les hôpitaux (PDF)">PDF</a>
-              <a id="rp-sum-fr-xlsx" class="rp-btn" rel="noopener" lang="fr"
-                 title="Synthèse en une page (Excel)">Excel</a></span>
-            <span class="rp-pack-lang" data-l="es" hidden><span class="rp-pack-lname" lang="es">Español</span>
-              <a id="rp-sum-es-pdf" class="rp-btn" target="_blank" rel="noopener" lang="es"
-                 title="Resumen de una página, para los equipos de terreno y los hospitales (PDF)">PDF</a>
-              <a id="rp-sum-es-xlsx" class="rp-btn" rel="noopener" lang="es"
-                 title="Resumen de una página (Excel)">Excel</a></span>
-            <span class="rp-pack-lang" data-l="pt" hidden><span class="rp-pack-lname" lang="pt">Português</span>
-              <a id="rp-sum-pt-pdf" class="rp-btn" target="_blank" rel="noopener" lang="pt"
-                 title="Resumo de uma página, para hospitais e trabalho de campo (PDF)">PDF</a>
-              <a id="rp-sum-pt-xlsx" class="rp-btn" rel="noopener" lang="pt"
-                 title="Resumo de uma página (Excel)">Excel</a></span></span></span></div>
-          <div class="dl"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M4 1.5h18l8 8V38.5H4z" fill="#fff" style="stroke:var(--ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M22 1.5v8h8" fill="none" style="stroke:var(--ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 13h10M8 17h14" style="stroke:var(--axis)" stroke-width="1"/><text x="17" y="32" text-anchor="middle" font-size="9.5" font-weight="700" style="fill:var(--link)" font-family="Arial, sans-serif">PDF</text></svg><span><b>Full analysis</b><span class="rp-pack-lang" data-l="full"><a id="rp-pack-pdf" class="rp-btn" target="_blank" rel="noopener"
-                 title="Full analysis, for analysts: the forecast, the regional forecast with its skill, past El Niño seasons, outbreaks and sources (PDF, English)">PDF</a></span><span class="rp-dl-langs">For analysts, English</span></span></div>
-          <div class="dl"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M4 1.5h18l8 8V38.5H4z" fill="#fff" style="stroke:var(--ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M22 1.5v8h8" fill="none" style="stroke:var(--ink)" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 12h18M8 16h18M8 20h18M14 12v8M20 12v8" style="stroke:var(--ink)" stroke-width="0.9" fill="none"/><text x="17" y="32" text-anchor="middle" font-size="9.5" font-weight="700" style="fill:var(--link)" font-family="Arial, sans-serif">XLS</text></svg><span><b>Full analysis</b><span class="rp-pack-lang" data-l="full-x"><a id="rp-pack-xlsx" class="rp-btn" rel="noopener"
-                 title="The full analysis with every table behind it, as an Excel workbook (English)">Excel</a></span><span class="rp-dl-langs">Every table behind it</span></span></div>
-        </div>
+      <!-- One entry, two depths (Isma, 25 Nov 2026): the forecast and the downloads live on Your country; this
+           page keeps what is unique to it and links back. -->
+      <div class="rp-step rp-back">
+        <h2 class="rp-step-h">2. The forecast and the downloads</h2>
+        <p class="source" id="rp-back-wait">For the chosen country, on Your country.</p>
+        <p class="rp-back-line" id="rp-back" hidden><a id="rp-back-link" href="country.html">The forecast and the downloads for <span id="rp-back-name"></span>: Your country</a></p>
       </div>
       <div class="rp-step">
         <h2 class="rp-step-h"><label for="rp-event">3. To replay a particular event, choose an El Niño or La Niña event</label></h2>
@@ -504,55 +414,15 @@
 
     </section>
 
-    <section class="rp-sec" id="sec-fc" aria-labelledby="sec-fc-h" data-needs-country hidden>
-      <p class="rp-sec-k">What is forecast</p>
+    <!-- The regional forecast for every region (map, table, sentences) lives on Your country (one entry, two depths,
+         25 Nov 2026); this section is one link there, and an old link to it lands there too. -->
+    <section class="rp-sec" id="sec-fc" aria-labelledby="sec-fc-h" data-needs-country hidden data-ds-section data-source="SEAS5 · Météo-France">
       <h2 class="rp-sec-h" id="sec-fc-h">The regional forecast</h2>
-      <p class="rp-take" id="take-fc" hidden></p>
-      <details class="rp-regions rp-outlook" id="rp-outlook" open hidden>
-        <summary id="rp-outlook-summary">What the forecast models say, by region</summary>
-        <div class="rp-regions-body">
-          <p class="rp-sub" id="rp-outlook-intro"></p>
-          <details class="rp-fold" id="fold-ol-sent"><summary>Every forecast sentence for this country</summary>
-          <ul class="rp-ol-sent" id="rp-outlook-sent"></ul>
-          </details>
-          <div class="rp-ol-tabs seg" id="rp-outlook-tabs" role="group" aria-label="Index"></div>
-          <div class="rp-ol-mapbox">
-            <div class="rp-ol-mapbar">
-              <div class="rp-zc-ctrl"><label for="rp-ol-sys">Model</label>
-                <select id="rp-ol-sys"><option value="seas5">ECMWF SEAS5</option>
-                  <option value="mf9">Météo-France System 9</option></select></div>
-              <div class="rp-zc-ctrl"><label for="rp-ol-per">Months</label><select id="rp-ol-per"></select></div>
-            </div>
-            <div class="rp-zoomwrap" id="rp-ol-wrap">
-              <canvas id="rp-ol-canvas"></canvas>
-              <svg id="rp-ol-svg" role="img" aria-label="Forecast for the selected country."></svg>
-            </div>
-            <div class="rp-panel-cb" id="rp-ol-cb">
-              <div class="rp-cb-cap" id="rp-ol-cb-cap"></div>
-              <canvas id="rp-ol-cb-bar" height="9"></canvas>
-              <div class="rp-cb-ticks" id="rp-ol-cb-ticks"></div>
-            </div>
-            <p class="rp-sub rp-ol-mapnote" id="rp-ol-mapnote"></p>
-          </div>
-          <p class="rp-sub" id="rp-outlook-period"></p>
-          <div class="rp-regions-tablewrap">
-            <table class="rp-regions-table rp-ol-table" id="rp-outlook-table"></table>
-          </div>
-          <div class="key" id="rp-outlook-rngkey" hidden></div>
-        </div>
-      </details>
-
+      <p class="rp-fc-line"><a id="rp-fc-link" href="country.html#cp-allregions">The forecast for every region of <span id="rp-fc-name"></span>, on a map and in a table: Your country</a></p>
     </section>
 
-    <section class="rp-sec" id="sec-year" aria-labelledby="sec-year-h" data-needs-country hidden>
-      <p class="rp-sec-k">A normal year</p>
-      <h2 class="rp-sec-h" id="sec-year-h">Typical year</h2>
-      <p class="rp-take" id="take-year" hidden></p>
-      <div class="card" id="rp-ty"></div>
-    </section>
 
-    <section class="rp-sec" id="sec-enso" aria-labelledby="sec-enso-h" data-needs-country hidden>
-      <p class="rp-sec-k rp-sec-now">What is happening now</p>
+    <section class="rp-sec" id="sec-enso" aria-labelledby="sec-enso-h" data-needs-country hidden data-ds-section data-source="COBE-SST 2 · SEAS5 · Météo-France">
       <h2 class="rp-sec-h" id="sec-enso-h">The El Niño itself</h2>
       <p class="rp-take" id="take-enso" hidden></p>
     <dl class="facts rp-meta" id="rp-meta" aria-label="This event and country"></dl>
@@ -576,14 +446,13 @@
           <span class="rp-yunit" data-for="rp-chart-nino"></span>
           <div class="rp-canvas-wrap"><canvas id="rp-chart-nino" role="img"></canvas></div>
         </div>
-          <div class="key rp-legend" data-key-for="nino"></div>
+          <div data-key-for="nino"></div>
         </div>
-        <figcaption><b>Fig. 3. Sea surface temperature, Niño 3.4.</b> <span class="rp-xnote"></span></figcaption>
+        <figcaption><b>Fig. 1. Sea surface temperature, Niño 3.4.</b> <span class="rp-xnote"></span></figcaption>
       </figure>
     </section>
 
-    <section class="rp-sec" id="sec-maps" aria-labelledby="sec-maps-h">
-      <p class="rp-sec-k rp-sec-now">What is happening now</p>
+    <section class="rp-sec" id="sec-maps" aria-labelledby="sec-maps-h" data-ds-section data-source="CHIRPS · ERA5">
       <h2 class="rp-sec-h" id="sec-maps-h">Maps, month by month</h2>
       <p class="rp-take" id="take-maps" hidden></p>
     <!-- One map, two jobs: it shows what this event did, and clicking a country
@@ -611,15 +480,10 @@
           </div>
         </div>
         <p class="rp-map-hint" id="rp-map-hint">Click a country. Scroll to zoom, drag to pan, double-click to reset</p>
-        <div class="key">
-          <div class="rp-colorbar" id="rp-colorbar" hidden>
-            <div class="rp-cb-title" id="rp-cb-title"></div>
-            <canvas id="rp-cb-bar" height="10"></canvas>
-            <div class="rp-cb-ticks" id="rp-cb-ticks"></div>
-          </div>
-        </div>
+        <!-- the colour bar: the shared component on the product's fixed scale (ds.js colorbar) -->
+        <div id="rp-colorbar" hidden></div>
       </div>
-      <figcaption><b>Fig. 1. World map of this event's impact.</b></figcaption>
+      <figcaption><b>Fig. 2. World map of this event's impact.</b></figcaption>
     </figure>
 
     <!-- Side-by-side spatial signature, modelled on MacLeod et al., "Dress
@@ -644,22 +508,12 @@
               <div class="rp-readout" id="rp-zoom-readout-b" hidden></div>
               <svg id="rp-zoom-svg-b" role="img" aria-label="Comparison event over the same country."></svg>
             </div>
-            <div class="rp-panel-cb" id="rp-zoom-cb-b" hidden>
-              <div class="rp-cb-cap" id="rp-zoom-cb-cap-b"></div>
-              <canvas id="rp-zoom-cb-bar-b" height="9"></canvas>
-              <div class="rp-cb-ticks" id="rp-zoom-cb-ticks-b"></div>
-            </div>
           </div>
         </div>
-        <div class="key">
-          <div class="rp-panel-cb" id="rp-zoom-cb-a" hidden>
-            <div class="rp-cb-cap" id="rp-zoom-cb-cap-a"></div>
-            <canvas id="rp-zoom-cb-bar-a" height="9"></canvas>
-            <div class="rp-cb-ticks" id="rp-zoom-cb-ticks-a"></div>
-          </div>
-        </div>
+        <!-- one colour bar for both panels, on the same fixed scale as Fig. 2 (ds.js colorbar) -->
+        <div id="rp-zoom-cb" hidden></div>
       </div>
-      <figcaption><b>Fig. 2. Selected event and comparison over the selected country.</b> <span id="rp-zoom-note"></span></figcaption>
+      <figcaption><b>Fig. 3. Selected event and comparison over the selected country.</b> <span id="rp-zoom-note"></span></figcaption>
     </figure>
 
     <!-- Names the area the charts below describe. Six charts silently becoming a
@@ -680,8 +534,7 @@
       </details>
     </section>
 
-    <section class="rp-sec" id="sec-rain" aria-labelledby="sec-rain-h" data-needs-country hidden>
-      <p class="rp-sec-k rp-sec-now">What is happening now</p>
+    <section class="rp-sec" id="sec-rain" aria-labelledby="sec-rain-h" data-needs-country hidden data-ds-section data-source="CHIRPS">
       <h2 class="rp-sec-h" id="sec-rain-h">Rain and drought</h2>
       <p class="rp-take" id="take-rain" hidden></p>
 
@@ -702,9 +555,9 @@
           <div class="rp-canvas-wrap"><canvas id="rp-chart-dry" role="img"></canvas></div>
         </div>
           </div>
-          <div class="key rp-legend" data-key-for="pair"></div>
+          <div data-key-for="pair"></div>
         </div>
-        <figcaption><b>Fig. 5. Rainfall and dry days.</b></figcaption>
+        <figcaption><b>Fig. 4. Rainfall and dry days.</b></figcaption>
       </figure>
       <details class="rp-fold" id="fold-rx"><summary>More rain indices: heaviest 10-day rainfall (Rx10day) and longest dry spell (CDD)</summary>
 
@@ -724,15 +577,14 @@
           <div class="rp-canvas-wrap"><canvas id="rp-chart-cdd" role="img"></canvas></div>
         </div>
           </div>
-          <div class="key rp-legend" data-key-for="pair"></div>
+          <div data-key-for="pair"></div>
         </div>
-        <figcaption><b>Fig. 6. Heaviest 10-day rainfall and longest dry spell.</b></figcaption>
+        <figcaption><b>Fig. 5. Heaviest 10-day rainfall and longest dry spell.</b></figcaption>
       </figure>
       </details>
     </section>
 
-    <section class="rp-sec" id="sec-heat" aria-labelledby="sec-heat-h" data-needs-country hidden>
-      <p class="rp-sec-k rp-sec-now">What is happening now</p>
+    <section class="rp-sec" id="sec-heat" aria-labelledby="sec-heat-h" data-needs-country hidden data-ds-section data-source="ERA5">
       <h2 class="rp-sec-h" id="sec-heat-h">Heat</h2>
       <p class="rp-take" id="take-heat" hidden></p>
 
@@ -757,9 +609,9 @@
           <div class="rp-canvas-wrap"><canvas id="rp-chart-heat" role="img"></canvas></div>
         </div>
           </div>
-          <div class="key rp-legend" data-key-for="pair"></div>
+          <div data-key-for="pair"></div>
         </div>
-        <figcaption><b>Fig. 7. Maximum temperature and heat stress.</b></figcaption>
+        <figcaption><b>Fig. 6. Maximum temperature and heat stress.</b></figcaption>
       </figure>
       <details class="rp-fold" id="fold-nights"><summary>More heat indices: warm nights</summary>
 
@@ -776,18 +628,17 @@
           <span class="rp-yunit" data-for="rp-chart-night"></span>
           <div class="rp-canvas-wrap"><canvas id="rp-chart-night" role="img"></canvas></div>
         </div>
-          <div class="key rp-legend" data-key-for="nino"></div>
+          <div data-key-for="pair"></div>
         </div>
-        <figcaption><b>Fig. 8. Warm nights.</b></figcaption>
+        <figcaption><b>Fig. 7. Warm nights.</b></figcaption>
       </figure>
       </details>
     <!-- The legend line the script writes for the enlarge dialog and for print. -->
-    <div class="rp-legend" id="rp-legend" hidden></div>
+    <div id="rp-legend" hidden></div>
 
     </section>
 
-    <section class="rp-sec" id="sec-past" aria-labelledby="sec-past-h" data-needs-country hidden>
-      <p class="rp-sec-k">What past events did</p>
+    <section class="rp-sec" id="sec-past" aria-labelledby="sec-past-h" data-needs-country hidden data-ds-section data-source="EM-DAT · WHO · ReliefWeb">
       <h2 class="rp-sec-h" id="sec-past-h">Past events</h2>
       <p class="rp-take" id="take-past" hidden></p>
 
@@ -805,7 +656,7 @@
           </span>
           </div>
           <p class="rp-sub" id="rp-imp-sub"></p>
-        <figure class="rp-imp-fig">
+        <div class="rp-imp-fig">
           <!-- Month rules and the active-event band live in one layer behind
                both rows, so the vertical lines run unbroken from the rainfall
                curve down through the markers and the figure reads as one
@@ -817,7 +668,7 @@
           </div>
           <div class="rp-imp-track" id="rp-imp-track"></div>
           <div class="rp-imp-axis" id="rp-imp-axis"></div>
-        </figure>
+        </div>
           <div class="key rp-imp-legend" id="rp-imp-legend" hidden></div>
           <ul class="rp-imp-list" id="rp-imp-list"></ul>
           <p class="rp-sub rp-imp-foot" id="rp-imp-foot"></p>
@@ -879,7 +730,7 @@
             it starts in the month of WHO's first report, which is usually
             some weeks after the outbreak began. Reports about imported cases
             or overseas territories are left out where WHO's title says so,
-            but a few imported cases remain, such as Ebola in Spain and the
+            but a few imported cases remain, such as Ebola in the
             United States in 2014. An outbreak WHO reported on both sides of
             New Year is shown once. From May 2026, a newly reported outbreak
             is shown only once a second, independent report (a ministry of
@@ -892,16 +743,15 @@
           </aside>
           </details>
         </div>
-        <figcaption><b>Fig. 4. Reported disasters and outbreaks.</b></figcaption>
+        <figcaption><b>Fig. 8. Reported disasters and outbreaks.</b></figcaption>
       </figure>
     </section>
 
     <!-- The notes start under the heading, with no second heading or rule; with nothing to say (no country yet)
          the section and its menu link are not shown (Isma, 25 Nov 2026: it read as an empty section). -->
-    <section class="rp-sec" id="sec-notes" aria-labelledby="sec-notes-h" data-needs-country hidden>
-      <p class="rp-sec-k">Method</p>
+    <section class="rp-sec" id="sec-notes" aria-labelledby="sec-notes-h" data-needs-country hidden data-ds-section data-source="ENSOscope">
       <h2 class="rp-sec-h" id="sec-notes-h">Notes and sources</h2>
-      <p class="rp-legend-note rp-notes" id="rp-note"></p>
+      <p class="rp-notes" id="rp-note"></p>
     </section>
 
     <!-- Kept for the load-error message (event_replay.js init); the charts live in the sections above. -->
@@ -919,7 +769,7 @@
               aria-label="Close">&times;</button>
       <h3 id="rp-modal-title"></h3>
       <p class="rp-sub" id="rp-modal-sub"></p>
-      <div class="rp-legend" id="rp-modal-lg"></div>
+      <div id="rp-modal-lg"></div>
       <div class="rp-modal-wrap" id="rp-modal-wrap"><canvas id="rp-modal-canvas"></canvas></div>
       <!-- The impacts figure is DOM and SVG, not a canvas, so it gets its own
            slot. The live nodes move in here and back out on close, so the
@@ -930,16 +780,18 @@
 
   </main>
 
-  <script src="static/lib/d3.min.js?v=20261125b"></script>
-  <script src="static/lib/d3-geo-projection.min.js?v=20261125b"></script>
-  <script src="static/lib/chart.umd.min.js?v=20261125b"></script>
-  <script src="static/js/chart_theme.js?v=20261125b"></script>
-  <script src="static/js/data_base.js?v=20261125b"></script>
-  <script src="static/js/index_names.js?v=20261125b"></script>
-  <script src="static/js/site.js?v=20261125b"></script>
-  <script src="static/js/ramps.js?v=20261125b"></script>
-  <script src="static/js/link_state.js?v=20261125b"></script>
-  <script src="static/js/typical_year.js?v=20261125b"></script>
-  <script src="static/js/event_replay.js?v=20261125b"></script>
+  <script src="static/lib/d3.min.js?v=20261126a"></script>
+  <script src="static/lib/d3-geo-projection.min.js?v=20261126a"></script>
+  <script src="static/lib/chart.umd.min.js?v=20261126a"></script>
+  <script src="static/js/chart_theme.js?v=20261126a"></script>
+  <script src="static/js/data_base.js?v=20261126a"></script>
+  <script src="static/js/index_names.js?v=20261126a"></script>
+  <script src="static/js/ds.js?v=20261126a"></script>
+  <script src="static/js/site.js?v=20261126a"></script>
+  <script src="static/js/ramps.js?v=20261126a"></script>
+  <script src="static/js/link_state.js?v=20261126a"></script>
+  <script src="static/js/typical_year.js?v=20261126a"></script>   <!-- the rainy-season strip under the charts -->
+  <script src="static/js/region_forecast.js?v=20261126a"></script>
+  <script src="static/js/event_replay.js?v=20261126a"></script>
 </body>
 </html>

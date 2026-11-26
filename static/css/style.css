@@ -315,6 +315,9 @@ main {
 }
 .page-head { padding: var(--s7) 0 var(--s5); }
 .kicker { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s2); }
+/* A section kicker: a small label over a section's heading naming what kind of block it is (Forecast, Your
+   country, Past events, Guide, Method, Updates), the same look as Event replay's section labels (26 Nov 2026) */
+.sec-k { margin: 0 0 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .page-title {
   font-size: var(--fs-h1);
   line-height: 1.15;
@@ -958,3 +961,15 @@ sup.fn a { text-decoration: none; font-size: 0.75em; }
   .footer-bottom-inner { padding: 2mm 0 0; font-size: 7.5pt; }
   h2, h3 { break-after: avoid; }
 }
+
+/* What tends to come next (enso_next.js): the past record after a strong El Niño, set apart from the forecast and
+   set as a forecast block is (26 Nov 2026): a small label, the count sentence as the lead, a smaller line for the
+   mechanism and its sources, the country links last */
+.enso-next { display: block; margin: var(--s3) 0 0; padding: 10px 0 10px var(--s1);
+  border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.enso-next[hidden] { display: none; }
+.enso-next p { margin: 0; }
+.enso-next .en-k { font-size: var(--fs-sm); color: var(--muted); margin-bottom: 2px; }
+.enso-next .en-lead { font-size: var(--fs-body); font-weight: 600; color: var(--ink); line-height: 1.4; }
+.enso-next .en-how, .enso-next .en-why { font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; margin-top: var(--s1); }
+.enso-next .en-links { font-size: var(--fs-sm); margin-top: var(--s1); }

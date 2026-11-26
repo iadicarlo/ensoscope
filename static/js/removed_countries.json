@@ -1,0 +1,12 @@
+{
+  "_about": "Countries that ENSOscope no longer covers. An old link to one of them opens the country chooser with one line saying so (country.js, event_replay.js); the Python builders read the same list. Never list a country that is still in GEO_HIERARCHY (map_explorer.js).",
+  "countries": [
+    {"id": "france",   "label": "France",         "in_sentence": "France",             "removed": "2026-11-26"},
+    {"id": "germany",  "label": "Germany",        "in_sentence": "Germany",            "removed": "2026-11-26"},
+    {"id": "greece",   "label": "Greece",         "in_sentence": "Greece",             "removed": "2026-11-26"},
+    {"id": "italy",    "label": "Italy",          "in_sentence": "Italy",              "removed": "2026-11-26"},
+    {"id": "portugal", "label": "Portugal",       "in_sentence": "Portugal",           "removed": "2026-11-26"},
+    {"id": "spain",    "label": "Spain",          "in_sentence": "Spain",              "removed": "2026-11-26"},
+    {"id": "uk",       "label": "United Kingdom", "in_sentence": "The United Kingdom", "removed": "2026-11-26"}
+  ]
+}

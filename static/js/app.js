@@ -17,7 +17,7 @@ const DATA_BASE = "data/";
 // Monthly data-build cache-buster. Bump whenever the served data/*.json are
 // regenerated (forecast, members, hindcast). Appended to every data fetch so a
 // fresh forecast vintage is never masked by a stale browser/CDN copy.
-const DATA_VERSION = "20261125b";
+const DATA_VERSION = "20261126a";
 function _dv(url) {
   return url + (url.indexOf("?") === -1 ? "?" : "&") + "v=" + DATA_VERSION;
 }
@@ -113,6 +113,18 @@ const CENTRE_COLOR = {
   xro:     "#111111",   // XRO - black
   xro_iod: "#111111",   // XRO IOD - black
 };
+
+// SEAS5 and Météo-France take their mark colour and line dash from the tokens (--seas5, --mf9, --seas5-dash,
+// --mf9-dash), one source for every page; the hex above is only the fallback when a token is not set
+for (const k of ["seas5", "mf9"]) {
+  const fallback = CENTRE_COLOR[k];
+  Object.defineProperty(CENTRE_COLOR, k, { enumerable: true, get: () => cssVar("--" + k) || fallback });
+}
+/** The model's line dash from its token ("6 4", or none): [] when solid or unset. */
+function centreDash(src) {
+  const v = (src === "seas5" || src === "mf9") ? cssVar("--" + src + "-dash") : "";
+  return v && v !== "none" ? v.split(/\s+/).map(Number).filter(Number.isFinite) : [];
+}
 
 // System names written in text, in the darker text variant of each mark colour
 // (#1f77b4 as text is just under AA; spec 2.1).
@@ -871,6 +883,13 @@ async function initForecastPage() {
 // selected centre (e.g. SEAS5 + Météo-France). Says which phase/intensity is
 // most likely and by when, reports whether the centres agree, and links into the
 // teleconnection maps preset to that phase. Generic over EN / LN / neutral.
+/** A month as a label (a table row, a bar's row): the design system's "Nov 2026"; running text keeps
+ *  _formatValidMonth's "November 2026". */
+function _labelMonth(vt) {
+  return document.documentElement && document.documentElement.hasAttribute("data-ds") && window.ENSO_DS
+    ? window.ENSO_DS.monthText(String(vt || "").slice(0, 7)) : _formatValidMonth(vt);
+}
+
 function renderOutlookBanner(forecasts, sources) {
   const el = document.getElementById("outlook-banner");
   if (!el) return;
@@ -991,6 +1010,38 @@ function renderOutlookBanner(forecasts, sources) {
     sub = `For ${names[0]}, a ${INTLABEL[primary.peakInt]} ${FAMLABEL[primary.dom]} is most likely from ${winTxt} (forecast issued ${vintage}); the models differ on phase, compare them below.`;
   }
 
+  // The design system's headline (docs/design/design_system_2026-11.md): the same sentence, the key number in it,
+  // every number from the forecast files; the same tiles on every update, only the numbers change
+  if (document.documentElement && document.documentElement.hasAttribute("data-ds") && window.ENSO_DS) {
+    // the verdict and each model's number beside its name; when it holds and the window go to the line under it
+    const cap = t => t[0].toUpperCase() + t.slice(1);
+    let verdictTxt, whenTxt;
+    if (dom === "neu") { verdictTxt = "ENSO-neutral conditions are most likely"; whenTxt = `through ${lastMonth}`; }
+    else if (rankOf(peakInt) > rankOf(nearInt)) {
+      verdictTxt = `${cap(_artcl(INTLABEL[nearInt]))} ${INTLABEL[nearInt]} ${FAMLABEL[dom]} now, strengthening toward ${INTLABEL[peakInt]}`;
+      whenTxt = `by ${whenStr}`;
+    } else {
+      verdictTxt = `${cap(_artcl(INTLABEL[peakInt]))} ${INTLABEL[peakInt]} ${FAMLABEL[dom]} is most likely`;
+      whenTxt = `through ${_formatValidMonth(throughMonth)}`;
+    }
+    // one bold figure (Isma, 26 Nov 2026): the range of the models' shares, each model on the small line under it
+    const shares = A.map(a => ({ model: nameOf(a.src), value: `${Math.round(a.meanSP * 100)}%` }));
+    const parts = [verdictTxt];
+    if (dom !== "neu") parts.push(": ", { b: window.ENSO_DS.range(shares).text }, " of runs strong or extreme.");
+    else parts.push(".");
+    el.style.display = "block";
+    window.ENSO_DS.headline(el, { h1: true, kicker: `ENSO forecast · ${srcs.map(nameOf).join(" and ")}`, text: parts,
+      models: dom !== "neu" ? shares : null,
+      sub: [`${cap(whenTxt)}.`, dom === "neu" ? "" : ` The shares are for ${_formatValidMonth(primary.sigFirst.valid_time)} to `
+        + `${_formatValidMonth(primary.sigLast.valid_time)} (leads L${primary.sigFirst.lead} to L${primary.sigLast.lead}): that lead time is the window for anticipatory action.`] });
+    const cta = document.createElement("p");
+    cta.className = "ds-head-s";
+    cta.innerHTML = `<a href="${ctaUrl}">See what this means for rainfall, drought and heat</a>`;
+    el.append(cta);
+    renderDsTiles(forecasts, srcs, nameOf);
+    return;
+  }
+
   el.style.display = "block";
   el.innerHTML =
     `<div class="fc-outlook">` +
@@ -999,6 +1050,49 @@ function renderOutlookBanner(forecasts, sources) {
       `<a href="${ctaUrl}">See what this means for rainfall, drought and heat</a>` +
     `</div>`;
 }
+
+/** The Forecast page's four tiles (design system): now, most likely, chance of El Niño or La Niña at the last lead,
+ *  chance of strong or extreme at the last lead. Every value from enso_now.json and the forecast files. */
+async function renderDsTiles(forecasts, srcs, nameOf) {
+  // Four tiles, none repeating the headline (the likely class and the strong-or-extreme share) or the strip (the
+  // observed state): when the peak falls, the chance of the family and of its extreme class at the last lead, and
+  // how well each model did at that lead in the past (design system 2.7, once per page)
+  const el = document.getElementById("ds-tiles");
+  if (!el || !window.ENSO_DS) return;
+  const get = u => fetch(u, { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const [now, skill] = await Promise.all([get("data/enso_now.json"), get("data/hindcast_skill.json")]);
+  const f = now && now.forecast;
+  const fam = f && f.family === "la_nina" ? "ln" : "en";
+  const FAMILY = { en: ["moderate_el_nino", "strong_el_nino", "extreme_el_nino"], ln: ["moderate_la_nina", "strong_la_nina", "extreme_la_nina"] };
+  const EXT = { en: ["extreme_el_nino"], ln: ["extreme_la_nina"] };
+  const famName = fam === "ln" ? "La Niña" : "El Niño";
+  const labelOf = k => ((now.classes || []).find(c => c.key === k) || {}).label;
+  const last = s => { const L = forecasts[s].leads.slice().sort((a, b) => a.lead - b.lead); return L[L.length - 1]; };
+  const share = (s, keys) => Math.round(keys.reduce((t, k) => t + (last(s)[k] || 0), 0) * 100);
+  const both = keys => srcs.map(s => ({ model: nameOf(s), value: `${share(s, keys)}%` }));
+  const l0 = srcs.length ? last(srcs[0]) : null;
+  const at = l0 ? `${window.ENSO_DS.monthText(l0.valid_time)}, lead ${l0.lead}` : "";
+  // the past correlation of each model's Niño 3.4 forecast with the observed index, for this start month and lead
+  const startM = srcs.length ? Number(String(forecasts[srcs[0]].vintage).split("-")[1]) : 0;
+  const reg = skill && skill.regions && skill.regions[0];
+  const corr = s => { const m = skill && skill.models && skill.models[s]; const v = m && m.corr && m.corr[reg] && m.corr[reg][l0.lead - 1];
+                      return v && v[startM - 1] != null ? v[startM - 1].toFixed(2) : null; };
+  const skills = l0 && reg ? srcs.map(s => ({ model: nameOf(s), value: corr(s) })) : [];
+  const fam3 = f && f.family !== "neutral";
+  const first = srcs.length ? forecasts[srcs[0]].leads.slice().sort((a, b) => a.lead - b.lead)[0] : null;
+  const span = first && l0 ? `${window.ENSO_DS.monthText(first.valid_time)} to ${window.ENSO_DS.monthText(l0.valid_time)}` : "";
+  window.ENSO_DS.tiles(el, [
+    f && f.peak_month && { label: "Peak", value: window.ENSO_DS.monthText(f.peak_month), swatch: window.ENSO_DS.classToken(f.peak),
+           context: [labelOf(f.peak) || ""], what: "the most likely class at its strongest", period: span, source: (f.models || []).join(" and ") },
+    l0 && fam3 && { label: `Chance of ${famName}`, values: both(FAMILY[fam]), what: "share of the runs", period: at, source: "forecast" },
+    l0 && fam3 && { label: `Chance of ${labelOf(EXT[fam][0]) || famName}`, values: both(EXT[fam]), what: "share of the runs",
+           period: at, source: "forecast" },
+    skills.length && { label: "Past skill", values: skills, what: "correlation with the observed Niño 3.4", period: at,
+           source: skill.hindcast_period ? `past forecasts ${skill.hindcast_period}` : "past forecasts" },
+  ]);
+  window.ENSO_DS.stamp(document.getElementById("ds-stamp"), { issued: srcs.length ? forecasts[srcs[0]].vintage : null });
+}
+
 
 function _renderMultiForecastMeta(metaEl, forecasts, sources) {
   if (!metaEl) return;
@@ -1029,14 +1123,16 @@ function _renderMultiForecastBars(container, forecasts, sources) {
         const label = p >= 0.07 ? Math.round(p * 100) + "%" : "";
         return `<div class="prob-seg ${CLASS_COLOR[cls]}" style="flex:${p}" title="${CLASS_LABEL[cls]}: ${pct(p)}">${label}</div>`;
       }).join("");
-      return `<tr><th scope="row">${_formatValidMonth(row.valid_time)} <span class="muted">L${row.lead}</span></th>`
+      return `<tr><th scope="row">${_labelMonth(row.valid_time)} <span class="muted">L${row.lead}</span></th>`
         + `<td><div class="prob-bar-row" role="img" aria-label="${_formatValidMonth(row.valid_time)}: `
         + classes.filter(c => (row[c] || 0) > 0).map(c => `${CLASS_LABEL[c]} ${Math.round((row[c] || 0) * 100)}%`).join(", ")
         + `">${bars}</div></td></tr>`;
     }).join("");
     return `<div class="fc-sys">${head}<table class="fc-bars"><tbody>${rows}</tbody></table></div>`;
   }).join("");
-  const key = `<div class="key">` + classes.map(cls =>
+  const DSk = document.documentElement.hasAttribute("data-ds") && window.ENSO_DS ? window.ENSO_DS : null;
+  const key = DSk ? DSk.keyHtml(DSk.legendItems(classes.map(c => ({ key: c, label: CLASS_LABEL[c] }))))
+    : `<div class="key">` + classes.map(cls =>
       `<span class="k"><i class="sw prob-legend-swatch ${CLASS_COLOR[cls]}"></i>${CLASS_LABEL[cls]}</span>`).join("")
     + `</div>`;
   container.innerHTML = `<div class="${sources.length > 1 ? "grid-2" : ""}">${panels}</div>` + key;
@@ -1053,14 +1149,25 @@ function _renderMultiForecastBars(container, forecasts, sources) {
       `<th colspan="${used.length}" style="color:${CENTRE_TEXT[s] || "var(--ink)"}">${CENTRE_SHORT[s] || s}<span class="u">(% of runs)</span></th>`).join("") + `</tr>`;
   const head2 = `<tr><th>Month</th><th class="r">Lead</th>` + have.map(() =>
       used.map(c => `<th class="r">${CLASS_LABEL[c]}</th>`).join("")).join("") + `</tr>`;
-  const body = base.map(row => `<tr><th scope="row">${_formatValidMonth(row.valid_time)}</th><td class="r">${row.lead}</td>`
+  const body = base.map(row => `<tr><th scope="row">${_labelMonth(row.valid_time)}</th><td class="r">${row.lead}</td>`
     + have.map(s => {
         const l = forecasts[s].leads.find(x => x.lead === row.lead) || {};
         return used.map(c => `<td class="r">${Math.round((l[c] || 0) * 100)}</td>`).join("");
       }).join("") + `</tr>`).join("");
-  host.innerHTML = `<p class="caption" style="margin:0 0 var(--s2)"><b>Table 1.</b> Share of the runs in each class, by month and `
-    + `forecast system. Lead 1 is the month the forecast is issued.</p>`
-    + `<div class="table-wrap"><table class="data"><thead>${head1}${head2}</thead><tbody>${body}</tbody></table></div>`;
+  const cap1 = `forecast system. Lead 1 is the month the forecast is issued.</p>`;
+  const tbl1 = `<div class="table-wrap"><table class="data"><thead>${head1}${head2}</thead><tbody>${body}</tbody></table></div>`;
+  // the design system: every caption under its table or figure, on the same left edge (2.8, checklist item 1)
+  host.innerHTML = document.documentElement.hasAttribute("data-ds")
+    ? tbl1 + `<p class="caption" style="margin:var(--s2) 0 0"><b>Table 1.</b> Share of the runs in each class, by month and ` + cap1
+    : `<p class="caption" style="margin:0 0 var(--s2)"><b>Table 1.</b> Share of the runs in each class, by month and ` + cap1 + tbl1;
+  // the design system's CSV link: the same served rows as Table 1, every class
+  if (window.ENSO_DS && document.documentElement.hasAttribute("data-ds")) {
+    const rows = [];
+    for (const s of have) for (const l of forecasts[s].leads)
+      rows.push([CENTRE_SHORT[s] || s, forecasts[s].vintage, l.valid_time, l.lead].concat(classes.map(c => Math.round((l[c] || 0) * 1000) / 10)));
+    window.ENSO_DS.csv(host.querySelector(".caption"), `ensoscope_enso_forecast_${forecasts[have[0]].vintage}.csv`,
+      ["model", "issued", "month", "lead"].concat(classes.map(c => c + "_pct")), rows);
+  }
 }
 
 function _ensureForecastBlockStyles() {
@@ -1160,6 +1267,7 @@ function _renderMultiForecastPlume(forecasts, sources) {
       data,
       borderColor:     CENTRE_COLOR[src] || "#111",
       backgroundColor: CENTRE_COLOR[src] || "#111",
+      borderDash:      centreDash(src),
       labelColor:      src === "seas5" ? cssVar("--seas5-text") : src === "mf9" ? cssVar("--mf9-text") : undefined,
       pointStyle:      src === "mf9" ? "rect" : "circle",
       pointBorderColor: "#fff",
@@ -1176,7 +1284,12 @@ function _renderMultiForecastPlume(forecasts, sources) {
   const titleEl = document.getElementById("forecast-latest-chart-title");
   if (titleEl && sel) titleEl.textContent = sel.options[sel.selectedIndex].text;
   const keyEl = document.getElementById("fc-plume-key");
-  if (keyEl) keyEl.innerHTML = datasets.map(d =>
+  if (keyEl && window.ENSO_DS && document.documentElement.hasAttribute("data-ds")) {
+    keyEl.className = "";
+    keyEl.innerHTML = window.ENSO_DS.keyHtml(datasets.map(d => ({ marker: d.pointStyle === "rect" ? "square" : "circle",
+      colour: d.borderColor, dash: (d.borderDash || []).join(" ") || "none", label: d.label }))
+      .concat([{ note: "Chance = share of the runs in each class" }]));
+  } else if (keyEl) keyEl.innerHTML = datasets.map(d =>
       `<span class="k"><i class="${d.pointStyle === "rect" ? "mk-s" : "mk-c"}" style="background:${d.borderColor}"></i>${d.label}</span>`).join("")
     + `<span class="note">Chance = share of the runs in each class</span>`;
   window._multiChart = new Chart(canvas.getContext("2d"), {
@@ -1331,6 +1444,7 @@ window.updateIodHindcastChart = async function() {
       data,
       borderColor: CENTRE_COLOR[src] || "#111",
       backgroundColor: CENTRE_COLOR[src] || "#111",
+      borderDash: centreDash(src),
       tension: 0.25,
       borderWidth: 2.5,
       pointRadius: 4,
@@ -1421,6 +1535,8 @@ async function initEnsoHindcastMultiCentre() {
     window.updateEnsoHindcastChart();
   });
 
+  document.getElementById("enso-hx-month")?.addEventListener("change", () => _dsHindcastFrame());
+  _dsHindcastFrame();
   document.getElementById("enso-hx-month")?.addEventListener("change", async () => {
     await buildYearDropdown();
     window.updateEnsoHindcastChart();
@@ -1491,6 +1607,7 @@ window.updateEnsoHindcastChart = async function() {
       data,
       borderColor: CENTRE_COLOR[src] || "#111",
       backgroundColor: CENTRE_COLOR[src] || "#111",
+      borderDash: centreDash(src),
       labelColor: src === "seas5" ? cssVar("--seas5-text") : src === "mf9" ? cssVar("--mf9-text") : undefined,
       pointStyle: src === "mf9" ? "rect" : "circle",
       pointBorderColor: "#fff",
@@ -1508,7 +1625,12 @@ window.updateEnsoHindcastChart = async function() {
   }
 
   const keyEl = document.getElementById("enso-hx-key");
-  if (keyEl) keyEl.innerHTML = datasets.map(d =>
+  if (keyEl && window.ENSO_DS && document.documentElement.hasAttribute("data-ds")) {
+    keyEl.className = "";
+    keyEl.innerHTML = window.ENSO_DS.keyHtml(datasets.map(d => ({ marker: d.pointStyle === "rect" ? "square" : "circle",
+      colour: d.borderColor, dash: (d.borderDash || []).join(" ") || "none", label: d.label }))
+      .concat([{ note: "Chance = share of the runs in each class; L1 is the start month" }]));
+  } else if (keyEl) keyEl.innerHTML = datasets.map(d =>
       `<span class="k"><i class="${d.pointStyle === "rect" ? "mk-s" : "mk-c"}" style="background:${d.borderColor}"></i>${d.label}</span>`).join("")
     + `<span class="note">Chance = share of the runs in each class; L1 is the start month</span>`;
   window._ensoHxChart = new Chart(canvas.getContext("2d"), {
@@ -1780,6 +1902,33 @@ window.setSkillIntensitySign = function(signKey) {
 
 let _ensoSkillLabelSet = "events";
 let _ensoSkillSign     = "el_nino";
+
+/** The Hindcasts page's frame (design system): the correlation for the chosen start month at lead 6 as the one
+ *  figure, then leads 1 and 3 and the strong events caught, all from hindcast_skill.json. */
+async function _dsHindcastFrame() {
+  const DS = window.ENSO_DS;
+  if (!DS || !document.documentElement.hasAttribute("data-ds")) return;
+  window._dsSkill = window._dsSkill || await fetch("data/hindcast_skill.json").then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const sk = window._dsSkill, ms = document.getElementById("enso-hx-month");
+  if (!sk || !ms) return;
+  const start = parseInt(ms.value, 10), mname = ms.selectedOptions[0].textContent.trim();
+  const F = DS.skillFacts(sk), r2 = v => (v === null || v === undefined ? null : v.toFixed(2));
+  const at = lead => F.map(f => ({ model: f.model, value: r2(f.at(lead, start)) }));
+  const ok = vs => vs.every(x => x.value !== null);
+  const period = sk.hindcast_period ? `past forecasts ${sk.hindcast_period}` : "past forecasts";
+  if (!ok(at(6))) return;
+  DS.headline(document.getElementById("ds-head"), { h1: true, kicker: `Hindcasts · ${F.map(f => f.model).join(" and ")}`,
+    text: [`Niño 3.4 forecasts started in ${mname}: a past correlation of `, { b: DS.range(at(6)).text }, " six months ahead."],
+    models: at(6), sub: ["Each model's mean forecast against the observed relative Niño 3.4; 0.6 and above is useful skill (glossary). The charts below show one past start, run by run."] });
+  const h = document.getElementById("hx-h1"); if (h) h.hidden = true;
+  const pct = k => F.map(f => ({ model: f.model, value: f[k] === null ? null : `${Math.round(f[k])}%` }));
+  DS.tiles(document.getElementById("ds-tiles"), [
+    ok(at(1)) && { label: "Correlation, lead 1", values: at(1), what: `started in ${mname}`, period: "lead 1", source: period },
+    ok(at(3)) && { label: "Correlation, lead 3", values: at(3), what: `started in ${mname}`, period: "lead 3", source: period },
+    ok(pct("en")) && { label: "Strong El Niño caught", values: pct("en"), what: "runs strong or extreme when observed so", period: "every start and lead", source: period },
+    ok(pct("ln")) && { label: "Strong La Niña caught", values: pct("ln"), what: "runs strong or extreme when observed so", period: "every start and lead", source: period },
+  ]);
+}
 
 async function initHindcastPage() {
   const manifest = await _loadManifest("enso_hindcast");
@@ -2518,6 +2667,7 @@ function _renderMultiIodPlume(forecasts, sources) {
       data,
       borderColor:      CENTRE_COLOR[src] || "#111",
       backgroundColor:  CENTRE_COLOR[src] || "#111",
+      borderDash:       centreDash(src),
       tension:          0.25,
       borderWidth:      2.5,
       pointRadius:      4,
@@ -2713,7 +2863,13 @@ window.updateEnsoHindcastPlume = async function() {
   const unitEl = document.getElementById("hxp-unit");
   if (unitEl) unitEl.textContent = (VAR_META[variable] && VAR_META[variable].axis) || variable;
   const keyEl = document.getElementById("hxp-key");
-  if (keyEl) keyEl.innerHTML = datasets.filter(d => !d._isMemberLine).map(d =>
+  if (keyEl && window.ENSO_DS && document.documentElement.hasAttribute("data-ds")) {
+    keyEl.className = "";
+    keyEl.innerHTML = window.ENSO_DS.keyHtml(datasets.filter(d => !d._isMemberLine).map(d => ({
+      marker: d.pointStyle === "rect" ? "square" : "circle", colour: d.borderColor,
+      dash: (d.borderDash || []).join(" ") || "none", label: d.label }))
+      .concat([{ line: { colour: "var(--other)", width: 1 }, label: "one run" }]));
+  } else if (keyEl) keyEl.innerHTML = datasets.filter(d => !d._isMemberLine).map(d =>
       `<span class="k"><i class="${d.pointStyle === "rect" ? "mk-s" : "mk-c"}" style="background:${d.borderColor}"></i>${d.label}</span>`).join("")
     + `<span class="k"><i class="mk-line" style="border-color:var(--other);border-top-width:1px"></i>one run</span>`;
   window._ensoPlumeChart = new Chart(canvas.getContext("2d"), {
@@ -3036,7 +3192,13 @@ async function _renderForecastMembersPlume({canvasId, titleLabel, variable, iod}
   const unitEl = document.getElementById(iod ? "fc-iod-members-unit" : "fc-members-unit");
   if (unitEl) unitEl.textContent = (VAR_META[variable] && VAR_META[variable].axis) || variable;
   const keyEl = document.getElementById(iod ? "fc-iod-members-key" : "fc-members-key");
-  if (keyEl) keyEl.innerHTML = datasets.filter(d => !d._isMemberLine).map(d =>
+  if (keyEl && window.ENSO_DS && document.documentElement.hasAttribute("data-ds")) {
+    keyEl.className = "";
+    keyEl.innerHTML = window.ENSO_DS.keyHtml(datasets.filter(d => !d._isMemberLine).map(d => ({
+      marker: d.pointStyle === "rect" ? "square" : "circle", colour: d.borderColor,
+      dash: (d.borderDash || []).join(" ") || "none", label: d.label }))
+      .concat([{ line: { colour: "var(--other)", width: 1 }, label: "one run" }]));
+  } else if (keyEl) keyEl.innerHTML = datasets.filter(d => !d._isMemberLine).map(d =>
       `<span class="k"><i class="${d.pointStyle === "rect" ? "mk-s" : "mk-c"}" style="background:${d.borderColor}"></i>${d.label}</span>`).join("")
     + `<span class="k"><i class="mk-line" style="border-color:var(--other);border-top-width:1px"></i>one run</span>`;
   const capEl = document.getElementById(iod ? "fc-iod-members-caption" : "fc-members-caption");
